@@ -1,0 +1,2421 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>น้ำใสทั่วไทย (Namsai Thailand) — แผนที่ติดตามแหล่งน้ำ คูน้ำ และเฝ้าระวังน้ำเสีย</title>
+
+  <!--
+    [ตัวเลือกเสริมสำหรับเจ้าของเว็บ]
+    หากต้องการดูสถิติคนเข้าชม (Google Analytics 4 หรือ Microsoft Clarity)
+    สามารถนำโค้ด Tracking Script มาวางตรงส่วนนี้ได้เลยครับ
+  -->
+
+  <style>
+    :root {
+      --bg-dark: #0f172a;
+      --surface: rgba(255, 255, 255, 0.96);
+      --surface-solid: #ffffff;
+      --text-main: #0f172a;
+      --text-sub: #475569;
+      --text-muted: #64748b;
+      --border: rgba(148, 163, 184, 0.28);
+      --primary: #0284c7;
+      --primary-dark: #0369a1;
+      --danger: #e11d48;
+      --danger-dark: #be123c;
+      --warning: #d97706;
+      --success: #059669;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.12);
+      --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.18);
+      --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.28);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Sarabun", "Prompt", "Noto Sans Thai", "Segoe UI", Roboto, sans-serif;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #0d1b2a;
+      color: var(--text-main);
+      overscroll-behavior: none;
+    }
+
+    /* Fullscreen Map Stage */
+    #map-stage {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      touch-action: none;
+      cursor: grab;
+      background: #10212e;
+    }
+    #map-stage:active { cursor: grabbing; }
+
+    #tile-canvas, #vector-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+
+    #marker-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    /* Floating Top Search & Chips (Google Maps Mobile UX) */
+    .top-overlay {
+      position: fixed;
+      top: calc(10px + var(--safe-top));
+      left: 12px;
+      right: 12px;
+      z-index: 30;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 520px;
+    }
+
+    .search-pill {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 999px;
+      padding: 6px 8px 6px 8px;
+      box-shadow: var(--shadow-md);
+      border: 1px solid rgba(255,255,255,0.65);
+      position: relative;
+    }
+
+    .brand-dot {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #0ea5e9, #1d4ed8);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(2, 132, 199, 0.35);
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      font-size: 14px;
+      color: var(--text-main);
+      outline: none;
+      padding: 4px 2px;
+    }
+    .search-input::placeholder { color: #64748b; font-size: 13px; }
+
+    .search-btn {
+      border: none;
+      background: #0284c7;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .search-btn:active { transform: scale(0.96); }
+
+    .search-dropdown {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: var(--shadow-lg);
+      border: 1px solid var(--border);
+      max-height: 260px;
+      overflow-y: auto;
+      display: none;
+      z-index: 60;
+    }
+    .search-dropdown.open { display: block; }
+    .search-item {
+      width: 100%;
+      text-align: left;
+      border: none;
+      background: #fff;
+      padding: 10px 14px;
+      font-size: 12.5px;
+      color: var(--text-main);
+      border-bottom: 1px solid #f1f5f9;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .search-item:last-child { border-bottom: none; }
+    .search-item:hover, .search-item:active { background: #f0f9ff; }
+
+    /* Quick-Filter Horizontal Chips */
+    .chips-row {
+      pointer-events: auto;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      padding-bottom: 2px;
+    }
+    .chips-row::-webkit-scrollbar { display: none; }
+
+    .chip {
+      flex-shrink: 0;
+      border: 1px solid rgba(255,255,255,0.55);
+      background: rgba(255, 255, 255, 0.93);
+      backdrop-filter: blur(8px);
+      color: #1e293b;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 999px;
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s ease;
+    }
+    .chip.active {
+      background: #0f172a;
+      color: #fff;
+      border-color: #0f172a;
+    }
+    .chip-badge {
+      background: #e11d48;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+
+    /* Right-side Floating Controls */
+    .right-controls {
+      position: fixed;
+      top: calc(106px + var(--safe-top));
+      right: 12px;
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .ctrl-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.65);
+      background: var(--surface);
+      backdrop-filter: blur(10px);
+      color: #0f172a;
+      font-size: 17px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-md);
+      cursor: pointer;
+      transition: transform 0.12s;
+    }
+    .ctrl-btn:active { transform: scale(0.92); }
+    .ctrl-btn.active { background: #0284c7; color: #fff; border-color: #0284c7; }
+
+    .zoom-group {
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      backdrop-filter: blur(10px);
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: var(--shadow-md);
+      border: 1px solid rgba(255,255,255,0.65);
+    }
+    .zoom-group button {
+      width: 42px;
+      height: 38px;
+      border: none;
+      background: transparent;
+      font-size: 20px;
+      font-weight: 600;
+      color: #0f172a;
+      cursor: pointer;
+    }
+    .zoom-group button:first-child { border-bottom: 1px solid #e2e8f0; }
+    .zoom-group button:active { background: #e2e8f0; }
+
+    /* Scale Bar + Zoom Indicator (Bottom Left) */
+    .scale-hud {
+      position: fixed;
+      bottom: calc(18px + var(--safe-bottom));
+      left: 12px;
+      z-index: 20;
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(6px);
+      color: #f8fafc;
+      padding: 5px 10px;
+      border-radius: 10px;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      border: 1px solid rgba(255,255,255,0.16);
+    }
+    .scale-bar-line {
+      height: 5px;
+      border: 1.5px solid #f8fafc;
+      border-top: none;
+      min-width: 36px;
+    }
+
+    /* Primary Report FAB (Bottom Right) */
+    .report-fab {
+      position: fixed;
+      bottom: calc(18px + var(--safe-bottom));
+      right: 14px;
+      z-index: 28;
+      border: none;
+      background: linear-gradient(135deg, #f43f5e, #be123c);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 12px 18px;
+      border-radius: 999px;
+      box-shadow: 0 8px 22px rgba(225, 29, 72, 0.42);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: transform 0.15s;
+    }
+    .report-fab:active { transform: scale(0.94); }
+
+    /* Clear Trace Floating Pill */
+    #clear-trace-btn {
+      position: fixed;
+      bottom: calc(74px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 26;
+      border: none;
+      background: rgba(15, 23, 42, 0.9);
+      color: #fde68a;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 999px;
+      box-shadow: var(--shadow-md);
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    #clear-trace-btn.show { display: inline-flex; }
+
+    /* Interactive Map Pins & Smart Labels */
+    .map-pin {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s;
+    }
+    .map-pin:active { transform: translate(-50%, -50%) scale(1.15); }
+
+    .pin-dot-incident {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #e11d48;
+      border: 2.5px solid #fff;
+      box-shadow: 0 3px 10px rgba(225, 29, 72, 0.55);
+      color: #fff;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .pin-dot-incident.upstream {
+      background: #d97706;
+      box-shadow: 0 3px 10px rgba(217, 119, 6, 0.55);
+    }
+
+    .pin-dot-suspect {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #f59e0b;
+      border: 2px solid #fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .pin-dot-suspect.pulse::after {
+      content: "";
+      position: absolute;
+      inset: -6px;
+      border-radius: 50%;
+      border: 2.5px solid #fbbf24;
+      animation: pinPulse 1.4s infinite;
+    }
+    @keyframes pinPulse {
+      0% { transform: scale(0.8); opacity: 1; }
+      100% { transform: scale(2.1); opacity: 0; }
+    }
+
+    .pin-dot-station {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+    }
+
+    .smart-label {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      pointer-events: auto;
+      cursor: pointer;
+      white-space: nowrap;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.32);
+      border: 1px solid rgba(255,255,255,0.45);
+    }
+    .smart-label.lbl-inc { background: rgba(190, 18, 60, 0.92); color: #fff; }
+    .smart-label.lbl-inc-up { background: rgba(180, 83, 9, 0.92); color: #fff; }
+    .smart-label.lbl-sus { background: rgba(120, 53, 15, 0.9); color: #fef3c7; }
+    .smart-label.lbl-st { background: rgba(15, 23, 42, 0.85); color: #e0f2fe; }
+    .smart-label.lbl-riv { background: rgba(15, 118, 110, 0.86); color: #ccfbf1; font-size: 10.5px; }
+
+    /* Layers Popover */
+    #layers-popover {
+      position: fixed;
+      top: calc(106px + var(--safe-top));
+      right: 62px;
+      z-index: 45;
+      width: 248px;
+      background: #fff;
+      border-radius: 18px;
+      box-shadow: var(--shadow-lg);
+      border: 1px solid var(--border);
+      padding: 14px;
+      display: none;
+    }
+    #layers-popover.open { display: block; }
+    .pop-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin: 0 0 8px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .map-style-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .style-card {
+      border: 1.5px solid #e2e8f0;
+      background: #f8fafc;
+      border-radius: 10px;
+      padding: 8px 4px;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: #334155;
+      cursor: pointer;
+    }
+    .style-card.active {
+      border-color: #0284c7;
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 4px;
+      font-size: 12px;
+      color: #334155;
+      border-bottom: 1px solid #f1f5f9;
+      cursor: pointer;
+    }
+    .toggle-row:last-child { border-bottom: none; }
+    .toggle-row input { width: 16px; height: 16px; accent-color: #0284c7; }
+
+    /* Smart Peek / Expandable Bottom Sheet */
+    #bottom-sheet {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      background: #fff;
+      border-radius: 22px 22px 0 0;
+      box-shadow: 0 -8px 30px rgba(15, 23, 42, 0.25);
+      transform: translateY(105%);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), max-height 0.25s ease;
+      display: flex;
+      flex-direction: column;
+      max-height: 44dvh;
+      padding-bottom: var(--safe-bottom);
+      max-width: 560px;
+      margin: 0 auto;
+    }
+    #bottom-sheet.open { transform: translateY(0); }
+    #bottom-sheet.expanded { max-height: 82dvh; }
+
+    .sheet-handle-wrap {
+      padding: 10px 16px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      border-bottom: 1px solid #f1f5f9;
+      flex-shrink: 0;
+    }
+    .sheet-handle {
+      width: 40px;
+      height: 4.5px;
+      border-radius: 99px;
+      background: #cbd5e1;
+      margin-bottom: 8px;
+    }
+    .sheet-header-row {
+      width: 100%;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .sheet-body {
+      padding: 12px 16px 18px;
+      overflow-y: auto;
+      font-size: 12.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+    }
+    .badge-red { background: #ffe4e6; color: #be123c; }
+    .badge-amber { background: #fef3c7; color: #b45309; }
+    .badge-blue { background: #e0f2fe; color: #0369a1; }
+    .badge-green { background: #d1fae5; color: #047857; }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .action-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid transparent;
+      cursor: pointer;
+    }
+    .action-sky { background: #f0f9ff; color: #0369a1; border-color: #bae6fd; }
+    .action-emerald { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+    .action-dark { background: #0f172a; color: #fff; }
+    .action-rose { background: #e11d48; color: #fff; }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      text-align: center;
+    }
+    .metric-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 8px 6px;
+    }
+    .metric-lbl { font-size: 10.5px; color: #64748b; }
+    .metric-val { font-size: 14px; font-weight: 700; color: #0f172a; margin-top: 2px; }
+
+    .info-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 10px 12px;
+    }
+
+    .timeline {
+      border-left: 2px solid #e2e8f0;
+      margin-left: 8px;
+      padding-left: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .tl-item { position: relative; }
+    .tl-dot {
+      position: absolute;
+      left: -20px;
+      top: 3px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #cbd5e1;
+    }
+    .tl-dot.done { background: #10b981; box-shadow: 0 0 0 4px #d1fae5; }
+
+    /* Pin-Drop Reporting Mode (Grab / Traffy Fondue Style) */
+    #pin-drop-crosshair {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -100%);
+      z-index: 35;
+      pointer-events: none;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+    }
+    #pin-drop-crosshair.active { display: flex; }
+    .crosshair-pill {
+      background: #0f172a;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+      box-shadow: var(--shadow-md);
+      white-space: nowrap;
+    }
+
+    #report-sheet {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 50;
+      background: #fff;
+      border-radius: 22px 22px 0 0;
+      box-shadow: 0 -10px 35px rgba(15, 23, 42, 0.3);
+      padding: 14px 16px calc(16px + var(--safe-bottom));
+      max-height: 62dvh;
+      overflow-y: auto;
+      display: none;
+      max-width: 560px;
+      margin: 0 auto;
+    }
+    #report-sheet.open { display: block; }
+
+    .type-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 10px 0;
+    }
+    .type-opt {
+      border: 1.5px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 8px 10px;
+      cursor: pointer;
+      font-size: 12px;
+      background: #f8fafc;
+    }
+    .type-opt.sel-down { border-color: #e11d48; background: #fff1f2; color: #9f1239; }
+    .type-opt.sel-up { border-color: #d97706; background: #fffbeb; color: #92400e; }
+
+    .symptom-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 8px 0 10px;
+    }
+    .sym-chip {
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .sym-chip.selected {
+      background: #ffe4e6;
+      border-color: #f43f5e;
+      color: #be123c;
+      font-weight: 700;
+    }
+
+    .text-field {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 13px;
+      margin-bottom: 8px;
+      outline: none;
+    }
+    .text-field:focus { border-color: #0284c7; }
+
+    /* Modal Backdrop (Dashboard & Export) */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 480px;
+      max-height: 85dvh;
+      background: #fff;
+      border-radius: 20px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-lg);
+    }
+    .modal-head {
+      padding: 14px 16px;
+      background: #0f172a;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-content {
+      padding: 14px 16px;
+      overflow-y: auto;
+      font-size: 12.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Toast Notification */
+    #toast {
+      position: fixed;
+      top: calc(110px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 70;
+      background: rgba(15, 23, 42, 0.92);
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      white-space: nowrap;
+      box-shadow: var(--shadow-md);
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .close-icon {
+      border: none;
+      background: #f1f5f9;
+      color: #475569;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Full-Screen True Web Mercator Map Engine -->
+  <div id="map-stage">
+    <canvas id="tile-canvas"></canvas>
+    <canvas id="vector-canvas"></canvas>
+    <div id="marker-layer"></div>
+  </div>
+
+  <!-- Top Floating Search Bar + Quick-Filter Chips -->
+  <div class="top-overlay">
+    <div class="search-pill">
+      <div class="brand-dot" title="น้ำใสทั่วไทย">
+        <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+        </svg>
+      </div>
+      <input id="search-input" class="search-input" type="text"
+        placeholder="ค้นหาคลอง คูน้ำ คอนโด ตำบล/จังหวัด..."
+        oninput="onLocalSearch(this.value)"
+        onkeydown="if(event.key==='Enter') searchThailand()" />
+      <button class="search-btn" onclick="searchThailand()">ค้นหา</button>
+      <div id="search-dropdown" class="search-dropdown"></div>
+    </div>
+
+    <div class="chips-row" id="quick-chips">
+      <button class="chip active" data-zone="bangkae" onclick="flyToZone('bangkae', this)">🏘️ คูน้ำคอนโดบางแค</button>
+      <button class="chip" data-zone="sukhumvit" onclick="flyToZone('sukhumvit', this)">🏙️ คลองสุขุมวิท-แสนแสบ</button>
+      <button class="chip" data-zone="latphrao" onclick="flyToZone('latphrao', this)">🏢 คลองลาดพร้าว</button>
+      <button class="chip" data-zone="incidents" onclick="openIncidentListSheet(this)">
+        🚨 เคสน้ำเสีย <span class="chip-badge" id="chip-inc-count">5</span>
+      </button>
+      <button class="chip" data-zone="thailand" onclick="flyToZone('thailand', this)">🇹🇭 ทั่วประเทศ</button>
+    </div>
+  </div>
+
+  <!-- Right Floating Map Controls -->
+  <div class="right-controls">
+    <button id="btn-layers" class="ctrl-btn" title="ชั้นข้อมูลและรูปแบบแผนที่" onclick="toggleLayersPopover()">🗂️</button>
+    <div class="zoom-group">
+      <button onclick="zoomBy(1)" aria-label="ซูมเข้า">+</button>
+      <button onclick="zoomBy(-1)" aria-label="ซูมออก">−</button>
+    </div>
+    <button class="ctrl-btn" title="ตำแหน่งปัจจุบัน GPS" onclick="locateUser()">◎</button>
+    <button class="ctrl-btn" title="ภาพรวมประเทศ & ส่งออกข้อมูล" onclick="openDashboardModal()">📊</button>
+  </div>
+
+  <!-- Layers & Style Popover -->
+  <div id="layers-popover">
+    <div class="pop-title">
+      <span>รูปแบบแผนที่ &amp; ชั้นข้อมูล</span>
+      <button class="close-icon" onclick="toggleLayersPopover(false)">&times;</button>
+    </div>
+    <div class="map-style-grid">
+      <button id="st-hybrid" class="style-card active" onclick="setMapStyle('hybrid')">🌐<br>ดาวเทียม+ชื่อ</button>
+      <button id="st-satellite" class="style-card" onclick="setMapStyle('satellite')">🛰️<br>ดาวเทียมล้วน</button>
+      <button id="st-street" class="style-card" onclick="setMapStyle('street')">🗺️<br>แผนที่ถนน</button>
+    </div>
+
+    <label class="toggle-row">
+      <span>✨ โหมดเส้นบางพิเศษ (ไม่บังภาพ)</span>
+      <input type="checkbox" id="chk-faint" checked onchange="state.ultraThin=this.checked; renderAll();">
+    </label>
+    <label class="toggle-row">
+      <span>🌊 คูน้ำเล็กๆ และแม่น้ำสายหลัก</span>
+      <input type="checkbox" checked onchange="state.layers.rivers=this.checked; renderAll();">
+    </label>
+    <label class="toggle-row">
+      <span>📍 จุดแจ้งเหตุน้ำเสีย (ประชาชน)</span>
+      <input type="checkbox" checked onchange="state.layers.incidents=this.checked; renderAll();">
+    </label>
+    <label class="toggle-row">
+      <span>🏭 จุดต้องสงสัยมลพิษ (DIW/ฟาร์ม)</span>
+      <input type="checkbox" checked onchange="state.layers.suspects=this.checked; renderAll();">
+    </label>
+    <label class="toggle-row">
+      <span>💧 เขื่อนและสถานีวัดคุณภาพน้ำ</span>
+      <input type="checkbox" checked onchange="state.layers.stations=this.checked; renderAll();">
+    </label>
+  </div>
+
+  <!-- Scale Bar & Zoom Level -->
+  <div class="scale-hud">
+    <div id="scale-bar" class="scale-bar-line" style="width: 56px;"></div>
+    <span id="scale-text">100 ม.</span>
+    <span style="opacity:0.45;">|</span>
+    <span id="zoom-text">Z 16.5</span>
+  </div>
+
+  <!-- Clear Active Water Trace Pill -->
+  <button id="clear-trace-btn" onclick="clearTrace()">✕ ล้างเส้นไล่สายน้ำต้น-ปลาย</button>
+
+  <!-- Primary Floating Report Button -->
+  <button id="report-fab" class="report-fab" onclick="startPinDropReport()">
+    <span>📍</span>
+    <span>+ แจ้งน้ำเสีย</span>
+  </button>
+
+  <!-- Pin-Drop Crosshair (Grab Style) -->
+  <div id="pin-drop-crosshair">
+    <div class="crosshair-pill">เลื่อนแผนที่ให้ปลายหมุดตรงจุดน้ำเสีย</div>
+    <svg width="38" height="44" viewBox="0 0 38 44" fill="none">
+      <path d="M19 0C8.5 0 0 8.5 0 19C0 32.5 19 44 19 44C19 44 38 32.5 38 19C38 8.5 29.5 0 19 0Z" fill="#E11D48"/>
+      <circle cx="19" cy="18" r="7" fill="white"/>
+    </svg>
+  </div>
+
+  <!-- Smart Peek / Expandable Detail Bottom Sheet -->
+  <div id="bottom-sheet">
+    <div class="sheet-handle-wrap" onclick="toggleSheetExpand()">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header-row">
+        <div style="min-width:0; flex:1;">
+          <span id="sh-badge" class="badge badge-red">จุดพบผลกระทบ (ปลายเหตุ)</span>
+          <div id="sh-title" style="font-size:15px; font-weight:700; color:#0f172a; line-height:1.3;">ชื่อจุดเกิดเหตุ</div>
+          <div id="sh-sub" style="font-size:11.5px; color:#64748b; margin-top:2px;">ที่อยู่ / พิกัด</div>
+        </div>
+        <button class="close-icon" onclick="event.stopPropagation(); closeBottomSheet();">&times;</button>
+      </div>
+    </div>
+    <div id="sh-body" class="sheet-body"></div>
+  </div>
+
+  <!-- 1-Screen Pin-Drop Report Sheet -->
+  <div id="report-sheet">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+      <div>
+        <div style="font-size:15px; font-weight:700; color:#0f172a;">แจ้งจุดน้ำเสีย (ปักหมุดตรงจุดจริง)</div>
+        <div id="rp-addr" style="font-size:11.5px; color:#0284c7; font-weight:600; margin-top:2px;">กำลังระบุพื้นที่จากพิกัดกลางจอ...</div>
+      </div>
+      <button class="close-icon" onclick="cancelPinDropReport()">&times;</button>
+    </div>
+
+    <div class="type-toggle">
+      <div id="rp-opt-down" class="type-opt sel-down" onclick="setReportType('downstream')">
+        <strong>🚨 จุดพบผลกระทบ (ปลายเหตุ)</strong><br>
+        <span style="font-size:10.5px; opacity:0.85;">น้ำดำ เหม็น ปลาตายในคูน้ำ</span>
+      </div>
+      <div id="rp-opt-up" class="type-opt" onclick="setReportType('upstream')">
+        <strong>⚠️ จุดปล่อยน้ำเสีย (ต้นเหตุ)</strong><br>
+        <span style="font-size:10.5px; opacity:0.85;">ท่อปล่อยน้ำดำ ฟอง คราบน้ำมัน</span>
+      </div>
+    </div>
+
+    <div class="symptom-wrap" id="rp-symptoms">
+      <button type="button" class="sym-chip selected" onclick="this.classList.toggle('selected')">🖤 น้ำสีดำ/ขุ่น</button>
+      <button type="button" class="sym-chip selected" onclick="this.classList.toggle('selected')">🤢 กลิ่นเหม็นรุนแรง</button>
+      <button type="button" class="sym-chip" onclick="this.classList.toggle('selected')">🛢️ คราบน้ำมัน/ฟอง</button>
+      <button type="button" class="sym-chip" onclick="this.classList.toggle('selected')">🐟 พบปลาตาย</button>
+    </div>
+
+    <input id="rp-title" class="text-field" type="text" placeholder="จุดสังเกต เช่น คูน้ำข้างคอนโดซอยเพชรเกษม..." />
+    <input id="rp-note" class="text-field" type="text" placeholder="รายละเอียดเพิ่มเติม (เช่น พบปล่อยน้ำช่วง 21.00 น.)" />
+
+    <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
+      <label class="action-btn action-sky" style="flex:1; padding:8px;">
+        📷 แนบภาพถ่ายจากมือถือ
+        <input type="file" accept="image/*" style="display:none;" onchange="handleReportPhoto(this)">
+      </label>
+      <button type="button" class="action-btn action-emerald" style="padding:8px 12px;" onclick="locateUser(true)">
+        ◎ ดึง GPS
+      </button>
+    </div>
+    <div id="rp-photo-status" style="font-size:11px; color:#64748b; margin-bottom:8px; display:none;"></div>
+
+    <button class="action-btn action-rose" style="width:100%; padding:11px; font-size:13.5px;" onclick="submitPinDropReport()">
+      🚀 ยืนยันปักหมุดและไล่สายน้ำต้น-ปลายทันที
+    </button>
+  </div>
+
+  <!-- National Dashboard & Data Export Modal -->
+  <div id="dashboard-modal" class="modal-bg" onclick="if(event.target===this) closeDashboardModal()">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <div style="font-size:15px; font-weight:700;">📊 ภาพรวมแหล่งน้ำทั่วไทย &amp; ส่งออกข้อมูล</div>
+          <div style="font-size:11px; color:#94a3b8;">เชื่อมโยงข้อมูลลุ่มน้ำหลัก + คูน้ำระดับชุมชน</div>
+        </div>
+        <button class="close-icon" style="background:rgba(255,255,255,0.15); color:#fff;" onclick="closeDashboardModal()">&times;</button>
+      </div>
+      <div class="modal-content">
+        <div class="metric-grid">
+          <div class="metric-box">
+            <div class="metric-lbl">เขื่อน/สถานีวัดน้ำ</div>
+            <div class="metric-val" style="color:#0284c7;" id="dash-st">8 แห่ง</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-lbl">จุดเสี่ยงต้นน้ำ</div>
+            <div class="metric-val" style="color:#d97706;" id="dash-sus">7 จุด</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-lbl">เคสน้ำเสียในระบบ</div>
+            <div class="metric-val" style="color:#e11d48;" id="dash-inc">5 เคส</div>
+          </div>
+        </div>
+
+        <div class="info-card">
+          <div style="font-weight:700; margin-bottom:8px; color:#0f172a;">ค่าออกซิเจนละลายน้ำเฉลี่ยรายลุ่มน้ำ (DO mg/L)</div>
+          <div id="svg-chart-wrap"></div>
+        </div>
+
+        <div class="info-card">
+          <div style="font-weight:700; margin-bottom:6px; color:#0f172a;">💾 ส่งออกข้อมูลจุดแจ้งเหตุ (GIS / Excel)</div>
+          <p style="margin:0 0 10px; color:#475569; font-size:11.5px; line-height:1.5;">
+            ข้อมูลที่แจ้งใหม่และการอัปเดตสถานะถูกบันทึกไว้ในเครื่องอัตโนมัติ สามารถดาวน์โหลดไปเปิดใน QGIS, ArcGIS หรือส่งต่อให้หน่วยงานได้ทันที
+          </p>
+          <div class="btn-row">
+            <button class="action-btn action-sky" onclick="exportGeoJSON()">📥 โหลด GeoJSON</button>
+            <button class="action-btn action-emerald" onclick="exportCSV()">📊 โหลด CSV (Excel)</button>
+          </div>
+          <div style="text-align:right; margin-top:8px;">
+            <button onclick="resetSavedData()" style="border:none; background:none; color:#e11d48; font-size:11px; font-weight:600; cursor:pointer; text-decoration:underline;">รีเซ็ตเคสกลับเป็นค่าเริ่มต้น</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast">ข้อความแจ้งเตือน</div>
+
+  <script>
+    // =========================================================================
+    // 1. SAFE STORAGE & UTILITIES
+    // =========================================================================
+    const safeStorage = {
+      get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+      set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+      remove(k) { try { localStorage.removeItem(k); } catch (e) {} }
+    };
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => t.classList.remove('show'), 2600);
+    }
+
+    function haversineMeters(lat1, lng1, lat2, lng2) {
+      const R = 6371000;
+      const toRad = d => d * Math.PI / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLng = toRad(lng2 - lng1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function formatDist(m) {
+      return m >= 1000 ? (m / 1000).toFixed(2) + ' กม.' : Math.round(m) + ' ม.';
+    }
+
+    // =========================================================================
+    // 2. NATIONAL & MICRO-CONDO WATERWAYS DATABASE
+    // =========================================================================
+    const WATERWAYS = [
+      // --- Bang Khae Condo Micro-Waterways (Default View) ---
+      {
+        id: 'w-bk-ditch1', name: 'คูน้ำซอยเพชรเกษม 47/1 (ข้างคอนโดบางแค)', kind: 'ditch',
+        flowsTo: 'คลองบางแค -> คลองภาษีเจริญ',
+        coords: [
+          [13.7192, 100.4052], [13.7176, 100.4064], [13.7160, 100.4075],
+          [13.7145, 100.4086], [13.7131, 100.4096], [13.7118, 100.4105]
+        ]
+      },
+      {
+        id: 'w-bk-ditch2', name: 'คูระบายน้ำข้างคอนโดเพชรเกษม 62', kind: 'ditch',
+        flowsTo: 'คลองบางแค -> คลองภาษีเจริญ',
+        coords: [
+          [13.7155, 100.4152], [13.7141, 100.4136], [13.7128, 100.4121], [13.7118, 100.4105]
+        ]
+      },
+      {
+        id: 'w-bk-canal', name: 'คลองบางแค', kind: 'canal',
+        flowsTo: 'คลองภาษีเจริญ -> คลองบางกอกใหญ่ -> แม่น้ำเจ้าพระยา',
+        coords: [
+          [13.7260, 100.4040], [13.7185, 100.4082], [13.7118, 100.4105],
+          [13.7082, 100.4116], [13.7042, 100.4132]
+        ]
+      },
+      {
+        id: 'w-phasi', name: 'คลองภาษีเจริญ', kind: 'canal',
+        flowsTo: 'คลองบางกอกใหญ่ -> แม่น้ำเจ้าพระยา',
+        coords: [
+          [13.6945, 100.3450], [13.6995, 100.3820], [13.7042, 100.4132],
+          [13.7112, 100.4368], [13.7190, 100.4560], [13.7252, 100.4695]
+        ]
+      },
+      // --- Sukhumvit / Saen Saep / Phra Khanong ---
+      {
+        id: 'w-suk71-ditch', name: 'คูน้ำซอยสุขุมวิท 71 (ข้างกลุ่มคอนโดปรีดี)', kind: 'ditch',
+        flowsTo: 'คลองพระโขนง -> แม่น้ำเจ้าพระยา',
+        coords: [
+          [13.7365, 100.6012], [13.7310, 100.5998], [13.7248, 100.5985], [13.7178, 100.5968]
+        ]
+      },
+      {
+        id: 'w-saensaep', name: 'คลองแสนแสบ', kind: 'canal',
+        flowsTo: 'คลองมหานาค -> แม่น้ำเจ้าพระยา',
+        coords: [
+          [13.8550, 100.8620], [13.8120, 100.7850], [13.7680, 100.6820],
+          [13.7520, 100.6050], [13.7485, 100.5480], [13.7550, 100.5020]
+        ]
+      },
+      {
+        id: 'w-phrakanong', name: 'คลองพระโขนง', kind: 'canal',
+        flowsTo: 'ประตูระบายน้ำพระโขนง -> แม่น้ำเจ้าพระยา',
+        coords: [
+          [13.7520, 100.6050], [13.7330, 100.6060], [13.7178, 100.5968],
+          [13.7095, 100.5915], [13.7042, 100.5835]
+        ]
+      },
+      // --- Lat Phrao ---
+      {
+        id: 'w-lp-ditch', name: 'คูระบายน้ำซอยลาดพร้าว-รัชดา 32', kind: 'ditch',
+        flowsTo: 'คลองลาดพร้าว -> คลองแสนแสบ',
+        coords: [
+          [13.8115, 100.5790], [13.8065, 100.5835], [13.8020, 100.5880]
+        ]
+      },
+      {
+        id: 'w-latphrao', name: 'คลองลาดพร้าว', kind: 'canal',
+        flowsTo: 'อุโมงค์ระบายน้ำพระราม 9 -> แม่น้ำเจ้าพระยา',
+        coords: [
+          [13.8680, 100.6040], [13.8350, 100.5960], [13.8020, 100.5880],
+          [13.7760, 100.5855], [13.7505, 100.5870]
+        ]
+      },
+      // --- National Rivers ---
+      {
+        id: 'w-chaophraya', name: 'แม่น้ำเจ้าพระยา', kind: 'river',
+        flowsTo: 'ปากอ่าวไทย จ.สมุทรปราการ',
+        coords: [
+          [15.7050, 100.1350], [14.9000, 100.4000], [14.3520, 100.5650],
+          [13.9120, 100.4980], [13.7550, 100.5020], [13.7042, 100.5835], [13.5400, 100.5950]
+        ]
+      },
+      {
+        id: 'w-thachin', name: 'แม่น้ำท่าจีน', kind: 'river',
+        flowsTo: 'อ่าวไทย จ.สมุทรสาคร',
+        coords: [
+          [14.4700, 100.1200], [13.8200, 100.1850], [13.7350, 100.2150],
+          [13.6550, 100.2620], [13.5450, 100.2780]
+        ]
+      },
+      {
+        id: 'w-ping', name: 'แม่น้ำปิง', kind: 'river',
+        flowsTo: 'ปากน้ำโพ -> แม่น้ำเจ้าพระยา',
+        coords: [
+          [18.7883, 98.9986], [18.2500, 98.6500], [17.2425, 98.9722],
+          [16.4800, 99.5200], [15.7050, 100.1350]
+        ]
+      },
+      {
+        id: 'w-chi', name: 'แม่น้ำชี', kind: 'river',
+        flowsTo: 'แม่น้ำมูล -> แม่น้ำโขง',
+        coords: [
+          [16.4322, 102.8236], [16.1850, 103.3000], [16.0538, 103.6520], [15.2287, 104.8564]
+        ]
+      },
+      {
+        id: 'w-tapi', name: 'แม่น้ำตาปี', kind: 'river',
+        flowsTo: 'อ่าวบ้านดอน ทะเลอ่าวไทย',
+        coords: [
+          [8.4304, 99.6500], [8.8500, 99.3200], [9.1382, 99.3217]
+        ]
+      }
+    ];
+
+    const STATIONS = [
+      { id: 'st-1', name: 'สถานีคลองภาษีเจริญ (บางหว้า)', lat: 13.7112, lng: 100.4368, status: 'warning', statusText: 'เฝ้าระวังคุณภาพน้ำ', province: 'เขตภาษีเจริญ กทม.', do: '2.6 mg/L', bod: '11.2 mg/L', turb: '54 NTU', up: 'คลองบางแค / หนองแขม', down: 'คลองบางกอกใหญ่ -> เจ้าพระยา' },
+      { id: 'st-2', name: 'สถานีคลองแสนแสบ (ประตูน้ำ)', lat: 13.7485, lng: 100.5480, status: 'warning', statusText: 'เฝ้าระวังคุณภาพน้ำ', province: 'เขตราชเทวี กทม.', do: '2.1 mg/L', bod: '14.5 mg/L', turb: '68 NTU', up: 'บางกะปิ - มีนบุรี', down: 'คลองมหานาค -> เจ้าพระยา' },
+      { id: 'st-3', name: 'สถานีแม่น้ำท่าจีน (สามพราน)', lat: 13.7350, lng: 100.2150, status: 'normal', statusText: 'น้ำปกติ / คุณภาพดี', province: 'อ.สามพราน จ.นครปฐม', do: '5.8 mg/L', bod: '3.2 mg/L', turb: '24 NTU', up: 'อ.นครชัยศรี', down: 'อ.กระทุ่มแบน -> สมุทรสาคร' },
+      { id: 'st-4', name: 'สถานีเจ้าพระยา (อยุธยา)', lat: 14.3520, lng: 100.5650, status: 'high', statusText: 'น้ำมาก (ระบายปกติ)', province: 'จ.พระนครศรีอยุธยา', do: '6.4 mg/L', bod: '2.1 mg/L', turb: '35 NTU', up: 'เขื่อนเจ้าพระยา ชัยนาท', down: 'บางปะอิน -> ปทุมธานี' },
+      { id: 'st-5', name: 'เขื่อนภูมิพล (ต้นน้ำปิง)', lat: 17.2425, lng: 98.9722, status: 'normal', statusText: 'น้ำใส / ความจุ 78%', province: 'อ.สามเงา จ.ตาก', do: '7.5 mg/L', bod: '1.1 mg/L', turb: '8 NTU', up: 'ลุ่มน้ำปิง เชียงใหม่', down: 'กำแพงเพชร -> นครสวรรค์' },
+      { id: 'st-6', name: 'สถานีแม่น้ำปิง (สะพานนวรัฐ)', lat: 18.7883, lng: 98.9986, status: 'normal', statusText: 'น้ำใสสะอาด', province: 'อ.เมือง จ.เชียงใหม่', do: '6.9 mg/L', bod: '1.8 mg/L', turb: '15 NTU', up: 'แม่แตง / แม่ริม', down: 'ลำพูน -> เขื่อนภูมิพล' },
+      { id: 'st-7', name: 'สถานีแม่น้ำชี (ขอนแก่น)', lat: 16.4322, lng: 102.8236, status: 'warning', statusText: 'เฝ้าระวังความขุ่น', province: 'อ.เมือง จ.ขอนแก่น', do: '4.1 mg/L', bod: '5.6 mg/L', turb: '52 NTU', up: 'ลำน้ำพอง / บ้านไผ่', down: 'มหาสารคาม -> ร้อยเอ็ด' },
+      { id: 'st-8', name: 'สถานีแม่น้ำตาปี (สุราษฎร์ฯ)', lat: 9.1382, lng: 99.3217, status: 'normal', statusText: 'น้ำปกติ / คุณภาพดี', province: 'จ.สุราษฎร์ธานี', do: '6.5 mg/L', bod: '1.9 mg/L', turb: '21 NTU', up: 'พุนพิน / เคียนซา', down: 'อ่าวบ้านดอน อ่าวไทย' }
+    ];
+
+    const SUSPECTS = [
+      { id: 'sus-bk1', name: 'ท่อรวมตลาดสดและชุมชนบางแคเหนือ', type: 'น้ำทิ้งชุมชน', lat: 13.7178, lng: 100.4062, risk: 'สูง (เหนือจุดพบเหตุ 580 ม.)', detail: 'รางระบายน้ำเปิดเชื่อมต่อจากโซนร้านอาหารและตลาดสดลงสู่คูน้ำซอยเพชรเกษม 47/1' },
+      { id: 'sus-bk2', name: 'โรงงานแปรรูปและซักฟอกขนาดเล็ก (DIW)', type: 'โรงงานอุตสาหกรรม', lat: 13.7205, lng: 100.4070, risk: 'ปานกลาง (เหนือจุดพบเหตุ 920 ม.)', detail: 'สถานประกอบการใกล้แนวคลองบางแค เฝ้าระวังคราบไขมันและน้ำทิ้งสีขุ่นช่วงหัวค่ำ' },
+      { id: 'sus-sk1', name: 'จุดรวมท่อระบายน้ำซอยสุขุมวิท 71', type: 'น้ำทิ้งชุมชน', lat: 13.7335, lng: 100.6005, risk: 'สูง (เหนือจุดพบเหตุ 1.1 กม.)', detail: 'จุดบรรจบน้ำทิ้งจากอาคารพาณิชย์และคอนโดหนาแน่นก่อนไหลลงคลองพระโขนง' },
+      { id: 'sus-ss1', name: 'โรงงานฟอกย้อมและสิ่งทอ (DIW)', type: 'โรงงานอุตสาหกรรม', lat: 13.7740, lng: 100.6950, risk: 'สูง (เหนือจุดพบเหตุ 4.2 กม.)', detail: 'ตั้งอยู่ติดลำรางเชื่อมต่อคลองแสนแสบ ความเสี่ยงสูงด้านสีและสารเคมี' },
+      { id: 'sus-lp1', name: 'จุดระบายน้ำชุมชนริมคลองลาดพร้าว', type: 'น้ำทิ้งชุมชน', lat: 13.8120, lng: 100.5850, risk: 'ปานกลาง (เหนือจุดพบเหตุ 1.2 กม.)', detail: 'ท่อระบายน้ำซอยเชื่อมต่อคลองลาดพร้าว มีไขมันสะสมช่วงฝนตกหนัก' },
+      { id: 'sus-tc1', name: 'กลุ่มฟาร์มปศุสัตว์ริมสาขาท่าจีน', type: 'ปศุสัตว์ / เกษตร', lat: 13.6850, lng: 100.2450, risk: 'สูง (เหนือจุดพบเหตุ 3.5 กม.)', detail: 'พื้นที่เลี้ยงสัตว์หนาแน่นริมคลองซอย เฝ้าระวังแอมโมเนียและค่า DO ต่ำ' },
+      { id: 'sus-ch1', name: 'โรงงานแปรรูปเกษตรริมลำน้ำพอง', type: 'โรงงานอุตสาหกรรม', lat: 16.5650, lng: 102.7520, risk: 'สูง (เหนือจุดพบเหตุ 6.0 กม.)', detail: 'พื้นที่โรงงานขนาดใหญ่ริมลำน้ำสาขาก่อนไหลลงสู่แม่น้ำชี' }
+    ];
+
+    const DEFAULT_INCIDENTS = [
+      {
+        id: 'NS-2026-0912',
+        title: 'น้ำดำและกลิ่นเหม็นในคูน้ำข้างคอนโด ซอยเพชรเกษม 47/1',
+        type: 'downstream',
+        lat: 13.7134, lng: 100.4094,
+        address: 'แขวงบางแค เขตบางแค กรุงเทพมหานคร',
+        agency: 'สำนักงานเขตบางแค & สำนักการระบายน้ำ กทม.',
+        symptoms: ['🖤 น้ำสีดำ/ขุ่น', '🤢 กลิ่นเหม็นรุนแรง', '🛢️ คราบน้ำมัน/ฟอง'],
+        desc: 'ลูกบ้านคอนโดพบคราบไขมันและน้ำสีดำไหลผ่านคูน้ำข้างอาคารตั้งแต่ช่วงเช้า ส่งกลิ่นเหม็นรบกวนและไหลลงคลองบางแค',
+        time: 'วันนี้ 08:30 น.',
+        statusStep: 3,
+        linkedSuspectIds: ['sus-bk1', 'sus-bk2'],
+        timeline: [
+          { step: '1. รับแจ้งเหตุเข้าระบบ', time: '08:30 น.', actor: 'ลูกบ้านคอนโดบางแค', note: 'ปักหมุดพิกัดคูน้ำซอยเพชรเกษม 47/1 พร้อมภาพถ่าย' },
+          { step: '2. ส่งต่อหน่วยงานพื้นที่', time: '08:32 น.', actor: 'ระบบอัตโนมัติ น้ำใสทั่วไทย', note: 'ส่งแจ้งเตือนไปยังฝ่ายรักษาความสะอาดฯ เขตบางแค' },
+          { step: '3. เจ้าหน้าที่ลงพื้นที่ตรวจ', time: '10:15 น.', actor: 'ทีมตรวจสิ่งแวดล้อม เขตบางแค', note: 'ตรวจพบคราบไขมันสะสมและไล่ตรวจบ่อดักไขมันเหนือน้ำขึ้นไป 580 ม.' },
+          { step: '4. ผลตรวจคุณภาพน้ำ & แก้ไข', time: 'รอดำเนินการ', actor: 'หน่วยงานรับผิดชอบ', note: 'นัดขุดลอกและสั่งปรับปรุงบ่อดักไขมันต้นทาง' }
+        ]
+      },
+      {
+        id: 'NS-2026-0905',
+        title: 'พบฟองขาวและกลิ่นฉุนในคูน้ำซอยสุขุมวิท 71',
+        type: 'upstream',
+        lat: 13.7248, lng: 100.5985,
+        address: 'แขวงพระโขนงเหนือ เขตวัฒนา กรุงเทพมหานคร',
+        agency: 'สำนักงานเขตวัฒนา & สคพ.13',
+        symptoms: ['🛢️ คราบน้ำมัน/ฟอง', '🤢 กลิ่นเหม็นรุนแรง'],
+        desc: 'พบน้ำเสียมีฟองขาวไหลออกจากท่อข้างซอยลงสู่คูระบายน้ำมุ่งหน้าคลองพระโขนง',
+        time: 'วันนี้ 10:05 น.',
+        statusStep: 2,
+        linkedSuspectIds: ['sus-sk1'],
+        timeline: [
+          { step: '1. รับแจ้งเหตุเข้าระบบ', time: '10:05 น.', actor: 'ประชาชนในพื้นที่', note: 'แจ้งพิกัดท่อระบายน้ำต้นเหตุซอยปรีดีฯ' },
+          { step: '2. ส่งต่อหน่วยงานพื้นที่', time: '10:07 น.', actor: 'ระบบอัตโนมัติ น้ำใสทั่วไทย', note: 'ส่งเรื่องไปยังสำนักงานเขตวัฒนา' },
+          { step: '3. เจ้าหน้าที่ลงพื้นที่ตรวจ', time: 'รอเจ้าหน้าที่รับเรื่อง', actor: 'ทีมตรวจสอบพื้นที่', note: 'กำลังจัดส่งเจ้าหน้าที่เข้าตรวจสอบ' },
+          { step: '4. ผลตรวจคุณภาพน้ำ & แก้ไข', time: 'รอดำเนินการ', actor: 'หน่วยงานรับผิดชอบ', note: 'รอรายงานผลการตรวจสอบ' }
+        ]
+      },
+      {
+        id: 'NS-2026-0898',
+        title: 'น้ำขุ่นดำบริเวณคูน้ำซอยลาดพร้าว-รัชดา 32',
+        type: 'downstream',
+        lat: 13.8020, lng: 100.5880,
+        address: 'แขวงจันทรเกษม เขตจตุจักร กรุงเทพมหานคร',
+        agency: 'สำนักงานเขตจตุจักร & สำนักการระบายน้ำ',
+        symptoms: ['🖤 น้ำสีดำ/ขุ่น', '🤢 กลิ่นเหม็นรุนแรง'],
+        desc: 'น้ำในคูระบายน้ำก่อนไหลลงคลองลาดพร้าวเปลี่ยนเป็นสีดำคล้ำและมีกลิ่นเหม็นในช่วงน้ำนิ่ง',
+        time: 'เมื่อวาน 17:45 น.',
+        statusStep: 3,
+        linkedSuspectIds: ['sus-lp1'],
+        timeline: [
+          { step: '1. รับแจ้งเหตุเข้าระบบ', time: 'เมื่อวาน 17:45 น.', actor: 'ผู้อยู่อาศัยย่านลาดพร้าว', note: 'ปักหมุดจุดบรรจบคูน้ำกับคลองลาดพร้าว' },
+          { step: '2. ส่งต่อหน่วยงานพื้นที่', time: 'เมื่อวาน 17:48 น.', actor: 'ระบบอัตโนมัติ น้ำใสทั่วไทย', note: 'แจ้งเตือนเขตจตุจักร' },
+          { step: '3. เจ้าหน้าที่ลงพื้นที่ตรวจ', time: 'วันนี้ 09:30 น.', actor: 'ฝ่ายโยธาและสิ่งแวดล้อม', note: 'เก็บตัวอย่างน้ำและเปิดระบบสูบน้ำหมุนเวียนแล้ว' },
+          { step: '4. ผลตรวจคุณภาพน้ำ & แก้ไข', time: 'รอดำเนินการ', actor: 'หน่วยงานรับผิดชอบ', note: 'ติดตามค่า DO ต่อเนื่อง' }
+        ]
+      },
+      {
+        id: 'NS-2026-0892',
+        title: 'น้ำสีดำคล้ำและฟองลอย ท่าเรือคลองตัน (แสนแสบ)',
+        type: 'downstream',
+        lat: 13.7520, lng: 100.6050,
+        address: 'แขวงสวนหลวง เขตสวนหลวง กรุงเทพมหานคร',
+        agency: 'สำนักงานเขตสวนหลวง & สคพ.13',
+        symptoms: ['🖤 น้ำสีดำ/ขุ่น', '🛢️ คราบน้ำมัน/ฟอง'],
+        desc: 'พบมวลน้ำสีดำไหลมาจากฝั่งบางกะปิ มีกลิ่นฉุนคล้ายสารเคมี',
+        time: 'เมื่อวาน 09:40 น.',
+        statusStep: 3,
+        linkedSuspectIds: ['sus-ss1'],
+        timeline: [
+          { step: '1. รับแจ้งเหตุเข้าระบบ', time: 'เมื่อวาน 09:40 น.', actor: 'ประชาชนในพื้นที่', note: 'แจ้งพิกัดริมคลองแสนแสบ' },
+          { step: '2. ส่งต่อหน่วยงานพื้นที่', time: 'เมื่อวาน 09:42 น.', actor: 'ระบบอัตโนมัติ น้ำใสทั่วไทย', note: 'ส่งแจ้งเตือน สคพ.13' },
+          { step: '3. เจ้าหน้าที่ลงพื้นที่ตรวจ', time: 'เมื่อวาน 11:15 น.', actor: 'ทีมตรวจคุณภาพน้ำ สคพ.13', note: 'กำลังไล่ตรวจโรงงานเหนือน้ำขึ้นไป 4 กม.' },
+          { step: '4. ผลตรวจคุณภาพน้ำ & แก้ไข', time: 'รอดำเนินการ', actor: 'หน่วยงานรับผิดชอบ', note: 'รอผลวิเคราะห์ค่า BOD' }
+        ]
+      },
+      {
+        id: 'NS-2026-0889',
+        title: 'พบปลาลอยหัว ริมแม่น้ำท่าจีน อ.กระทุ่มแบน',
+        type: 'downstream',
+        lat: 13.6550, lng: 100.2620,
+        address: 'ต.ตลาดกระทุ่มแบน อ.กระทุ่มแบน จ.สมุทรสาคร',
+        agency: 'เทศบาลเมืองกระทุ่มแบน & สคพ.5',
+        symptoms: ['🐟 พบปลาตาย', '🖤 น้ำสีดำ/ขุ่น'],
+        desc: 'ชาวบ้านริมน้ำพบปลาลอยหัวช่วงน้ำลง คาดว่ามีน้ำเสียจากคลองสาขาด้านบนไหลลงมาสมทบ',
+        time: '2 วันที่แล้ว',
+        statusStep: 4,
+        linkedSuspectIds: ['sus-tc1'],
+        timeline: [
+          { step: '1. รับแจ้งเหตุเข้าระบบ', time: '2 วันที่แล้ว', actor: 'เครือข่ายอาสาพิทักษ์ท่าจีน', note: 'แจ้งพบปลาลอยหัวบริเวณท่าน้ำ' },
+          { step: '2. ส่งต่อหน่วยงานพื้นที่', time: '2 วันที่แล้ว', actor: 'ระบบอัตโนมัติ น้ำใสทั่วไทย', note: 'ส่งเรื่อง สคพ.5 และประมงจังหวัด' },
+          { step: '3. เจ้าหน้าที่ลงพื้นที่ตรวจ', time: '2 วันที่แล้ว', actor: 'ชุดปฏิบัติการ สคพ.5', note: 'วัดค่า DO ได้ 1.4 mg/L และตรวจพบแหล่งน้ำเสียเหนือน้ำ' },
+          { step: '4. ผลตรวจคุณภาพน้ำ & แก้ไข', time: 'เมื่อวาน 10:00 น.', actor: 'สนง.อุตสาหกรรมจังหวัด', note: 'สั่งระงับการระบายน้ำชั่วคราวและเปิดเครื่องเติมอากาศแล้ว' }
+        ]
+      }
+    ];
+
+    const STORE_KEY = 'namsai_thailand_v5_incidents';
+    let incidents = (() => {
+      const raw = safeStorage.get(STORE_KEY);
+      if (raw) {
+        try { return JSON.parse(raw); } catch (e) {}
+      }
+      return JSON.parse(JSON.stringify(DEFAULT_INCIDENTS));
+    })();
+
+    function saveIncidents() {
+      safeStorage.set(STORE_KEY, JSON.stringify(incidents));
+      updateCounters();
+    }
+
+    // =========================================================================
+    // 3. TRUE WEB MERCATOR (EPSG:3857) FULL-SCREEN SLIPPY-TILE ENGINE
+    // =========================================================================
+    const state = {
+      lat: 13.7145,       // Start at Bang Khae Condo Micro-Waterway
+      lng: 100.4090,
+      zoom: 16.5,         // Continuous zoom: 5.5 (Thailand) to 21.0 (Roof/Ditch)
+      minZoom: 5.5,
+      maxZoom: 21.0,
+      mapStyle: 'hybrid', // 'hybrid' | 'satellite' | 'street'
+      ultraThin: true,
+      layers: { rivers: true, incidents: true, suspects: true, stations: true },
+      activeTrace: null,  // { incidentId, waterway, snapCoord, connector, upstream, downstream, upDist, downDist }
+      selectedId: null,
+      pinDropMode: false,
+      reportType: 'downstream',
+      reportPhoto: null,
+      reportAddr: 'แขวงบางแค เขตบางแค กรุงเทพมหานคร',
+      reportAgency: 'สำนักงานเขตบางแค & สคพ.13'
+    };
+
+    const stage = document.getElementById('map-stage');
+    const tileCanvas = document.getElementById('tile-canvas');
+    const vecCanvas = document.getElementById('vector-canvas');
+    const markerLayer = document.getElementById('marker-layer');
+    const tCtx = tileCanvas.getContext('2d');
+    const vCtx = vecCanvas.getContext('2d');
+
+    let viewW = window.innerWidth;
+    let viewH = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    function resizeCanvases() {
+      viewW = stage.clientWidth || window.innerWidth;
+      viewH = stage.clientHeight || window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      [tileCanvas, vecCanvas].forEach(c => {
+        c.width = Math.round(viewW * dpr);
+        c.height = Math.round(viewH * dpr);
+      });
+      renderAll();
+    }
+    window.addEventListener('resize', resizeCanvases);
+
+    // Web Mercator Math
+    const TILE_SIZE = 256;
+    function latLngToWorld(lat, lng, z) {
+      const clampedLat = Math.max(-85.0511, Math.min(85.0511, lat));
+      const scale = TILE_SIZE * Math.pow(2, z);
+      const x = ((lng + 180) / 360) * scale;
+      const sinLat = Math.sin(clampedLat * Math.PI / 180);
+      const y = (0.5 - Math.log((1 + sinLat) / (1 - sinLat)) / (4 * Math.PI)) * scale;
+      return { x, y };
+    }
+
+    function worldToLatLng(wx, wy, z) {
+      const scale = TILE_SIZE * Math.pow(2, z);
+      const lng = (wx / scale) * 360 - 180;
+      const n = Math.PI - (2 * Math.PI * wy) / scale;
+      const lat = (180 / Math.PI) * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
+      return { lat, lng };
+    }
+
+    function latLngToScreen(lat, lng) {
+      const c = latLngToWorld(state.lat, state.lng, state.zoom);
+      const p = latLngToWorld(lat, lng, state.zoom);
+      return { x: (p.x - c.x) + viewW / 2, y: (p.y - c.y) + viewH / 2 };
+    }
+
+    function screenToLatLng(sx, sy) {
+      const c = latLngToWorld(state.lat, state.lng, state.zoom);
+      return worldToLatLng(c.x + (sx - viewW / 2), c.y + (sy - viewH / 2), state.zoom);
+    }
+
+    // Tile Cache with LRU cap
+    const tileCache = new Map();
+    const MAX_CACHE = 420;
+
+    function getTileUrl(provider, z, x, y) {
+      if (provider === 'esri_sat') {
+        return `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
+      }
+      if (provider === 'esri_roads') {
+        return `https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/${z}/${y}/${x}`;
+      }
+      if (provider === 'esri_labels') {
+        return `https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/${z}/${y}/${x}`;
+      }
+      return `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
+    }
+
+    function requestTile(provider, z, x, y) {
+      const key = `${provider}/${z}/${x}/${y}`;
+      let entry = tileCache.get(key);
+      if (entry) return entry;
+
+      if (tileCache.size >= MAX_CACHE) {
+        const firstKey = tileCache.keys().next().value;
+        tileCache.delete(firstKey);
+      }
+
+      const img = new Image();
+      entry = { img, loaded: false, error: false };
+      tileCache.set(key, entry);
+
+      img.onload = () => {
+        entry.loaded = true;
+        scheduleTileRender();
+      };
+      img.onerror = () => {
+        entry.error = true;
+      };
+      img.src = getTileUrl(provider, z, x, y);
+      return entry;
+    }
+
+    // 2-Layer Zero-Blank Tile Pyramid Drawer
+    function drawTileLayer(provider, maxNativeZoom, opacity = 1) {
+      const tz = Math.min(maxNativeZoom, Math.max(5, Math.floor(state.zoom)));
+      const zoomDiff = state.zoom - tz;
+      const drawTileSize = TILE_SIZE * Math.pow(2, zoomDiff);
+
+      const centerW = latLngToWorld(state.lat, state.lng, tz);
+      const scaleFactor = Math.pow(2, zoomDiff);
+      const halfW = (viewW / 2) / scaleFactor;
+      const halfH = (viewH / 2) / scaleFactor;
+
+      const minTx = Math.floor((centerW.x - halfW) / TILE_SIZE);
+      const maxTx = Math.floor((centerW.x + halfW) / TILE_SIZE);
+      const minTy = Math.floor((centerW.y - halfH) / TILE_SIZE);
+      const maxTy = Math.floor((centerW.y + halfH) / TILE_SIZE);
+      const numTiles = Math.pow(2, tz);
+
+      tCtx.save();
+      tCtx.globalAlpha = opacity;
+      tCtx.imageSmoothingEnabled = true;
+
+      for (let tx = minTx; tx <= maxTx; tx++) {
+        for (let ty = minTy; ty <= maxTy; ty++) {
+          if (ty < 0 || ty >= numTiles) continue;
+          const wrapX = ((tx % numTiles) + numTiles) % numTiles;
+          const dx = (tx * TILE_SIZE - centerW.x) * scaleFactor + viewW / 2;
+          const dy = (ty * TILE_SIZE - centerW.y) * scaleFactor + viewH / 2;
+
+          const tile = requestTile(provider, tz, wrapX, ty);
+          if (tile.loaded) {
+            tCtx.drawImage(tile.img, dx, dy, drawTileSize + 0.5, drawTileSize + 0.5);
+          } else {
+            // Fallback to ancestor tile (zero-blank pyramid)
+            let drawnFallback = false;
+            for (let dz = 1; dz <= 4; dz++) {
+              const pz = tz - dz;
+              if (pz < 4) break;
+              const div = Math.pow(2, dz);
+              const px = Math.floor(wrapX / div);
+              const py = Math.floor(ty / div);
+              const pEntry = tileCache.get(`${provider}/${pz}/${px}/${py}`);
+              if (pEntry && pEntry.loaded) {
+                const subSize = TILE_SIZE / div;
+                const sx = (wrapX - px * div) * subSize;
+                const sy = (ty - py * div) * subSize;
+                tCtx.drawImage(pEntry.img, sx, sy, subSize, subSize, dx, dy, drawTileSize + 0.5, drawTileSize + 0.5);
+                drawnFallback = true;
+                break;
+              }
+            }
+            if (!drawnFallback && provider === 'esri_sat') {
+              tCtx.fillStyle = '#142636';
+              tCtx.fillRect(dx, dy, drawTileSize + 0.5, drawTileSize + 0.5);
+            }
+          }
+        }
+      }
+      tCtx.restore();
+    }
+
+    let tileRenderQueued = false;
+    function scheduleTileRender() {
+      if (tileRenderQueued) return;
+      tileRenderQueued = true;
+      requestAnimationFrame(() => {
+        tileRenderQueued = false;
+        renderTiles();
+      });
+    }
+
+    function renderTiles() {
+      tCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      tCtx.fillStyle = state.mapStyle === 'street' ? '#e2e8f0' : '#0f2030';
+      tCtx.fillRect(0, 0, viewW, viewH);
+
+      if (state.mapStyle === 'street') {
+        drawTileLayer('osm', 19, 1);
+      } else if (state.mapStyle === 'satellite') {
+        drawTileLayer('esri_sat', 19, 1);
+      } else {
+        drawTileLayer('esri_sat', 19, 1);
+        drawTileLayer('esri_roads', 19, 0.72);
+        drawTileLayer('esri_labels', 19, 0.95);
+      }
+    }
+
+    // =========================================================================
+    // 4. SNAP-TO-WATERWAY & ULTRA-THIN HAIRLINE VECTOR + PARTICLE ANIMATION
+    // =========================================================================
+    function snapToNearestWaterway(lat, lng) {
+      let best = { dist: Infinity, waterway: null, segIdx: 0, snap: [lat, lng] };
+
+      for (const w of WATERWAYS) {
+        const pts = w.coords;
+        for (let i = 0; i < pts.length - 1; i++) {
+          const [aLat, aLng] = pts[i];
+          const [bLat, bLng] = pts[i + 1];
+          const dx = bLng - aLng;
+          const dy = bLat - aLat;
+          const lenSq = dx * dx + dy * dy;
+          let t = lenSq > 0 ? ((lng - aLng) * dx + (lat - aLat) * dy) / lenSq : 0;
+          t = Math.max(0, Math.min(1, t));
+          const pLat = aLat + t * dy;
+          const pLng = aLng + t * dx;
+          const d = haversineMeters(lat, lng, pLat, pLng);
+          if (d < best.dist) {
+            best = { dist: d, waterway: w, segIdx: i, snap: [pLat, pLng] };
+          }
+        }
+      }
+
+      if (!best.waterway) return null;
+
+      const pts = best.waterway.coords;
+      const upstream = pts.slice(0, best.segIdx + 1).concat([best.snap]);
+      const downstream = [best.snap].concat(pts.slice(best.segIdx + 1));
+
+      const calcLen = arr => {
+        let total = 0;
+        for (let i = 0; i < arr.length - 1; i++) {
+          total += haversineMeters(arr[i][0], arr[i][1], arr[i + 1][0], arr[i + 1][1]);
+        }
+        return total;
+      };
+
+      return {
+        waterway: best.waterway,
+        snapCoord: best.snap,
+        connector: [[lat, lng], best.snap],
+        snapGapMeters: best.dist,
+        upstream,
+        downstream,
+        upDist: calcLen(upstream),
+        downDist: calcLen(downstream)
+      };
+    }
+
+    let animPhase = 0;
+    function drawPolyline(coords, color, width, dash = null, alpha = 1) {
+      if (!coords || coords.length < 2) return;
+      vCtx.save();
+      vCtx.strokeStyle = color;
+      vCtx.lineWidth = width;
+      vCtx.lineCap = 'round';
+      vCtx.lineJoin = 'round';
+      vCtx.globalAlpha = alpha;
+      if (dash) vCtx.setLineDash(dash);
+      vCtx.beginPath();
+      coords.forEach((pt, idx) => {
+        const s = latLngToScreen(pt[0], pt[1]);
+        if (idx === 0) vCtx.moveTo(s.x, s.y);
+        else vCtx.lineTo(s.x, s.y);
+      });
+      vCtx.stroke();
+      vCtx.restore();
+    }
+
+    function drawFlowParticles(coords, color, speed, reverse = false) {
+      if (!coords || coords.length < 2) return;
+      const screenPts = coords.map(pt => latLngToScreen(pt[0], pt[1]));
+      const segLens = [];
+      let totalLen = 0;
+      for (let i = 0; i < screenPts.length - 1; i++) {
+        const l = Math.hypot(screenPts[i + 1].x - screenPts[i].x, screenPts[i + 1].y - screenPts[i].y);
+        segLens.push(l);
+        totalLen += l;
+      }
+      if (totalLen < 20) return;
+
+      const spacing = 46;
+      const count = Math.max(2, Math.floor(totalLen / spacing));
+      const offset = ((animPhase * speed) % spacing);
+
+      vCtx.save();
+      vCtx.fillStyle = color;
+      for (let k = 0; k < count; k++) {
+        let targetD = k * spacing + offset;
+        if (reverse) targetD = totalLen - (targetD % totalLen);
+        else targetD = targetD % totalLen;
+
+        let acc = 0;
+        for (let i = 0; i < segLens.length; i++) {
+          if (acc + segLens[i] >= targetD && segLens[i] > 0) {
+            const frac = (targetD - acc) / segLens[i];
+            const px = screenPts[i].x + (screenPts[i + 1].x - screenPts[i].x) * frac;
+            const py = screenPts[i].y + (screenPts[i + 1].y - screenPts[i].y) * frac;
+            vCtx.beginPath();
+            vCtx.arc(px, py, 2.3, 0, Math.PI * 2);
+            vCtx.fill();
+            break;
+          }
+          acc += segLens[i];
+        }
+      }
+      vCtx.restore();
+    }
+
+    function renderVectors() {
+      vCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      vCtx.clearRect(0, 0, viewW, viewH);
+
+      const thin = state.ultraThin;
+      const baseAlpha = thin ? 0.68 : 0.92;
+
+      // 1. Waterways (Screen-space constant ultra-thin hairlines)
+      if (state.layers.rivers) {
+        WATERWAYS.forEach(w => {
+          if (w.kind === 'ditch' && state.zoom < 12.5) return;
+          const color = w.kind === 'ditch' ? '#2dd4bf' : (w.kind === 'canal' ? '#38bdf8' : '#0ea5e9');
+          const lw = w.kind === 'ditch' ? (thin ? 1.15 : 2.1) : (w.kind === 'canal' ? (thin ? 1.55 : 2.6) : (thin ? 1.85 : 3.2));
+          const dash = w.kind === 'ditch' ? [5, 4] : null;
+          drawPolyline(w.coords, color, lw, dash, baseAlpha);
+        });
+      }
+
+      // 2. Active Upstream / Downstream Trace
+      if (state.activeTrace) {
+        const tr = state.activeTrace;
+        if (tr.snapGapMeters > 8 && tr.snapGapMeters < 2000) {
+          drawPolyline(tr.connector, '#fde047', 1.4, [3, 3], 0.9);
+        }
+        // Upstream (Blue - Trace to source)
+        drawPolyline(tr.upstream, '#2563eb', thin ? 2.4 : 3.6, null, 0.95);
+        drawFlowParticles(tr.upstream, '#93c5fd', 0.45, true);
+
+        // Downstream (Red - Warning plume)
+        drawPolyline(tr.downstream, '#f43f5e', thin ? 2.4 : 3.6, [6, 5], 0.95);
+        drawFlowParticles(tr.downstream, '#fecdd3', 0.75, false);
+      }
+    }
+
+    // =========================================================================
+    // 5. COLLISION-FREE SMART LABELS & MARKERS
+    // =========================================================================
+    function renderMarkers() {
+      markerLayer.innerHTML = '';
+      const placedBoxes = [];
+      const pad = 4;
+
+      function tryPlaceLabel(sx, sy, text, cls, onClick, yOffset = -18) {
+        if (sx < -60 || sx > viewW + 60 || sy < -40 || sy > viewH + 40) return;
+        const estW = Math.min(180, text.length * 6.4 + 18);
+        const estH = 22;
+        const box = { x1: sx - estW / 2 - pad, y1: sy + yOffset - estH - pad, x2: sx + estW / 2 + pad, y2: sy + yOffset + pad };
+
+        for (const b of placedBoxes) {
+          if (!(box.x2 < b.x1 || box.x1 > b.x2 || box.y2 < b.y1 || box.y1 > b.y2)) return;
+        }
+        placedBoxes.push(box);
+
+        const lbl = document.createElement('div');
+        lbl.className = 'smart-label ' + cls;
+        lbl.style.left = sx + 'px';
+        lbl.style.top = (sy + yOffset) + 'px';
+        lbl.textContent = text.length > 26 ? text.slice(0, 25) + '…' : text;
+        if (onClick) lbl.onclick = (e) => { e.stopPropagation(); onClick(); };
+        markerLayer.appendChild(lbl);
+      }
+
+      const hideSecondaryLabels = state.mapStyle === 'satellite';
+      const activeSuspects = new Set((state.activeTrace && state.activeTrace.linkedSuspectIds) || []);
+
+      // 1. Incidents (Highest priority)
+      if (state.layers.incidents) {
+        incidents.forEach(inc => {
+          const s = latLngToScreen(inc.lat, inc.lng);
+          if (s.x < -40 || s.x > viewW + 40 || s.y < -40 || s.y > viewH + 40) return;
+          const pin = document.createElement('div');
+          pin.className = 'map-pin';
+          pin.style.left = s.x + 'px';
+          pin.style.top = s.y + 'px';
+          pin.innerHTML = `<div class="pin-dot-incident ${inc.type === 'upstream' ? 'upstream' : ''}">${inc.type === 'upstream' ? '⚠️' : '📍'}</div>`;
+          pin.onclick = (e) => { e.stopPropagation(); selectIncident(inc); };
+          markerLayer.appendChild(pin);
+
+          tryPlaceLabel(s.x, s.y, inc.title, inc.type === 'upstream' ? 'lbl-inc-up' : 'lbl-inc', () => selectIncident(inc), -18);
+        });
+      }
+
+      // 2. Suspected Pollution Sources
+      if (state.layers.suspects) {
+        SUSPECTS.forEach(sus => {
+          const s = latLngToScreen(sus.lat, sus.lng);
+          if (s.x < -40 || s.x > viewW + 40 || s.y < -40 || s.y > viewH + 40) return;
+          const isLinked = activeSuspects.has(sus.id);
+          const pin = document.createElement('div');
+          pin.className = 'map-pin';
+          pin.style.left = s.x + 'px';
+          pin.style.top = s.y + 'px';
+          pin.innerHTML = `<div class="pin-dot-suspect ${isLinked ? 'pulse' : ''}">🏭</div>`;
+          pin.onclick = (e) => { e.stopPropagation(); openSuspectSheet(sus); };
+          markerLayer.appendChild(pin);
+
+          if (!hideSecondaryLabels || isLinked) {
+            tryPlaceLabel(s.x, s.y, sus.name, 'lbl-sus', () => openSuspectSheet(sus), -16);
+          }
+        });
+      }
+
+      // 3. Water Quality Stations
+      if (state.layers.stations) {
+        const colMap = { normal: '#0ea5e9', high: '#10b981', warning: '#f59e0b', critical: '#e11d48' };
+        STATIONS.forEach(st => {
+          const s = latLngToScreen(st.lat, st.lng);
+          if (s.x < -30 || s.x > viewW + 30 || s.y < -30 || s.y > viewH + 30) return;
+          const pin = document.createElement('div');
+          pin.className = 'map-pin';
+          pin.style.left = s.x + 'px';
+          pin.style.top = s.y + 'px';
+          pin.innerHTML = `<div class="pin-dot-station" style="background:${colMap[st.status] || '#0ea5e9'}"></div>`;
+          pin.onclick = (e) => { e.stopPropagation(); openStationSheet(st); };
+          markerLayer.appendChild(pin);
+
+          if (!hideSecondaryLabels && state.zoom >= 9) {
+            tryPlaceLabel(s.x, s.y, st.name, 'lbl-st', () => openStationSheet(st), -12);
+          }
+        });
+      }
+
+      // 4. Micro-waterway Labels at close zoom
+      if (state.layers.rivers && !hideSecondaryLabels && state.zoom >= 13.5) {
+        WATERWAYS.forEach(w => {
+          if (w.kind === 'river' && state.zoom > 15) return;
+          const mid = w.coords[Math.floor(w.coords.length / 2)];
+          const s = latLngToScreen(mid[0], mid[1]);
+          tryPlaceLabel(s.x, s.y, '🌊 ' + w.name, 'lbl-riv', () => openWaterwaySheet(w), -6);
+        });
+      }
+    }
+
+    function updateScaleHUD() {
+      const metersPerPx = (156543.03392 * Math.cos(state.lat * Math.PI / 180)) / Math.pow(2, state.zoom);
+      const targetMeters = metersPerPx * 72;
+      const steps = [5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000];
+      let chosen = steps[0];
+      for (const st of steps) {
+        if (st <= targetMeters * 1.35) chosen = st;
+      }
+      const px = Math.max(30, Math.min(100, chosen / metersPerPx));
+      document.getElementById('scale-bar').style.width = Math.round(px) + 'px';
+      document.getElementById('scale-text').textContent = chosen >= 1000 ? (chosen / 1000) + ' กม.' : chosen + ' ม.';
+      document.getElementById('zoom-text').textContent = 'Z ' + state.zoom.toFixed(1);
+    }
+
+    function renderAll() {
+      renderTiles();
+      renderVectors();
+      renderMarkers();
+      updateScaleHUD();
+    }
+
+    // Continuous Particle Animation Loop
+    function animLoop() {
+      animPhase += 1;
+      if (state.activeTrace) renderVectors();
+      requestAnimationFrame(animLoop);
+    }
+    requestAnimationFrame(animLoop);
+
+    // =========================================================================
+    // 6. SMOOTH PAN, 2-FINGER PINCH ZOOM, DOUBLE-TAP & WHEEL ZOOM
+    // =========================================================================
+    let isDragging = false;
+    let dragStart = null;
+    let activePointers = new Map();
+    let pinchStart = null;
+    let lastTapTime = 0;
+
+    function clampLat(lat) { return Math.max(5.2, Math.min(20.8, lat)); }
+    function clampLng(lng) { return Math.max(96.5, Math.min(106.2, lng)); }
+    function clampZoom(z) { return Math.max(state.minZoom, Math.min(state.maxZoom, z)); }
+
+    function zoomAroundScreenPoint(newZoom, sx, sy) {
+      const targetZ = clampZoom(newZoom);
+      const before = screenToLatLng(sx, sy);
+      state.zoom = targetZ;
+      const afterW = latLngToWorld(before.lat, before.lng, state.zoom);
+      const newCenterW = { x: afterW.x - (sx - viewW / 2), y: afterW.y - (sy - viewH / 2) };
+      const nc = worldToLatLng(newCenterW.x, newCenterW.y, state.zoom);
+      state.lat = clampLat(nc.lat);
+      state.lng = clampLng(nc.lng);
+      renderAll();
+      if (state.pinDropMode) debouncePinGeocode();
+    }
+
+    stage.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('.map-pin') || e.target.closest('.smart-label')) return;
+      stage.setPointerCapture(e.pointerId);
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (activePointers.size === 1) {
+        const now = Date.now();
+        if (now - lastTapTime < 280) {
+          zoomAroundScreenPoint(state.zoom + 1.2, e.clientX, e.clientY);
+          lastTapTime = 0;
+          return;
+        }
+        lastTapTime = now;
+        isDragging = true;
+        const cW = latLngToWorld(state.lat, state.lng, state.zoom);
+        dragStart = { x: e.clientX, y: e.clientY, cx: cW.x, cy: cW.y, moved: false };
+      } else if (activePointers.size === 2) {
+        isDragging = false;
+        const pts = Array.from(activePointers.values());
+        const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        const midX = (pts[0].x + pts[1].x) / 2;
+        const midY = (pts[0].y + pts[1].y) / 2;
+        const anchor = screenToLatLng(midX, midY);
+        pinchStart = { dist: Math.max(10, dist), zoom: state.zoom, anchor };
+      }
+    });
+
+    stage.addEventListener('pointermove', (e) => {
+      if (!activePointers.has(e.pointerId)) return;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (activePointers.size === 2 && pinchStart) {
+        const pts = Array.from(activePointers.values());
+        const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        const midX = (pts[0].x + pts[1].x) / 2;
+        const midY = (pts[0].y + pts[1].y) / 2;
+        const nextZ = clampZoom(pinchStart.zoom + Math.log2(dist / pinchStart.dist));
+        state.zoom = nextZ;
+        const aW = latLngToWorld(pinchStart.anchor.lat, pinchStart.anchor.lng, state.zoom);
+        const nc = worldToLatLng(aW.x - (midX - viewW / 2), aW.y - (midY - viewH / 2), state.zoom);
+        state.lat = clampLat(nc.lat);
+        state.lng = clampLng(nc.lng);
+        renderAll();
+      } else if (isDragging && dragStart) {
+        const dx = e.clientX - dragStart.x;
+        const dy = e.clientY - dragStart.y;
+        if (Math.abs(dx) > 3 || Math.abs(dy) > 3) dragStart.moved = true;
+        const nc = worldToLatLng(dragStart.cx - dx, dragStart.cy - dy, state.zoom);
+        state.lat = clampLat(nc.lat);
+        state.lng = clampLng(nc.lng);
+        renderAll();
+      }
+    });
+
+    function endPointer(e) {
+      const wasMoved = dragStart && dragStart.moved;
+      activePointers.delete(e.pointerId);
+      if (activePointers.size < 2) pinchStart = null;
+      if (activePointers.size === 0) {
+        isDragging = false;
+        dragStart = null;
+        if (wasMoved && state.pinDropMode) debouncePinGeocode();
+      }
+    }
+    stage.addEventListener('pointerup', endPointer);
+    stage.addEventListener('pointercancel', endPointer);
+
+    stage.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.55 : -0.55;
+      zoomAroundScreenPoint(state.zoom + delta, e.clientX, e.clientY);
+    }, { passive: false });
+
+    // Smooth FlyTo Animator
+    let flyAnimId = null;
+    function flyTo(targetLat, targetLng, targetZoom, duration = 550) {
+      if (flyAnimId) cancelAnimationFrame(flyAnimId);
+      const startLat = state.lat, startLng = state.lng, startZ = state.zoom;
+      const t0 = performance.now();
+      function step(now) {
+        const p = Math.min(1, (now - t0) / duration);
+        const ease = 1 - Math.pow(1 - p, 3);
+        state.lat = startLat + (targetLat - startLat) * ease;
+        state.lng = startLng + (targetLng - startLng) * ease;
+        state.zoom = clampZoom(startZ + (targetZoom - startZ) * ease);
+        renderAll();
+        if (p < 1) flyAnimId = requestAnimationFrame(step);
+        else { flyAnimId = null; if (state.pinDropMode) debouncePinGeocode(); }
+      }
+      flyAnimId = requestAnimationFrame(step);
+    }
+
+    function zoomBy(delta) {
+      flyTo(state.lat, state.lng, clampZoom(state.zoom + delta), 260);
+    }
+
+    // =========================================================================
+    // 7. QUICK ZONES, MAP STYLE, SEARCH & GPS
+    // =========================================================================
+    function setActiveChip(btn) {
+      document.querySelectorAll('#quick-chips .chip').forEach(c => c.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+    }
+
+    function flyToZone(zone, btn) {
+      setActiveChip(btn);
+      closeBottomSheet();
+      const zones = {
+        bangkae: [13.7145, 100.4090, 16.5],
+        sukhumvit: [13.7265, 100.5995, 15.2],
+        latphrao: [13.8050, 100.5860, 15.2],
+        thailand: [13.6, 100.8, 6.2]
+      };
+      if (zones[zone]) flyTo(...zones[zone]);
+    }
+
+    function setMapStyle(style) {
+      state.mapStyle = style;
+      ['hybrid', 'satellite', 'street'].forEach(s => {
+        document.getElementById('st-' + s).classList.toggle('active', s === style);
+      });
+      renderAll();
+    }
+
+    function toggleLayersPopover(force) {
+      const pop = document.getElementById('layers-popover');
+      const open = typeof force === 'boolean' ? force : !pop.classList.contains('open');
+      pop.classList.toggle('open', open);
+      document.getElementById('btn-layers').classList.toggle('active', open);
+    }
+
+    function locateUser(forReport = false) {
+      if (!navigator.geolocation) {
+        showToast('เบราว์เซอร์ไม่รองรับการดึงพิกัด GPS');
+        return;
+      }
+      showToast('กำลังดึงพิกัด GPS ปัจจุบัน...');
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          flyTo(pos.coords.latitude, pos.coords.longitude, 17.5);
+          showToast('ย้ายแผนที่ไปยังตำแหน่งของคุณแล้ว');
+          if (forReport) debouncePinGeocode();
+        },
+        () => showToast('ไม่สามารถเข้าถึง GPS ได้ กรุณาอนุญาตสิทธิ์ตำแหน่งบนมือถือ'),
+        { enableHighAccuracy: true, timeout: 8000 }
+      );
+    }
+
+    // Search (Local + Free Thai Nominatim)
+    function onLocalSearch(q) {
+      const dd = document.getElementById('search-dropdown');
+      const term = q.trim().toLowerCase();
+      if (!term) { dd.classList.remove('open'); return; }
+
+      let html = '';
+      incidents.filter(i => i.title.toLowerCase().includes(term) || i.address.toLowerCase().includes(term)).slice(0, 3).forEach(i => {
+        html += `<button class="search-item" onclick="selectIncidentById('${i.id}'); closeSearch();">
+          <span>🚨 <strong>${i.title}</strong></span><span style="color:#e11d48;font-weight:600;">ไล่สายน้ำ</span>
+        </button>`;
+      });
+      WATERWAYS.filter(w => w.name.toLowerCase().includes(term)).slice(0, 3).forEach(w => {
+        const m = w.coords[Math.floor(w.coords.length / 2)];
+        html += `<button class="search-item" onclick="flyTo(${m[0]},${m[1]},${w.kind==='ditch'?16.5:13}); closeSearch();">
+          <span>🌊 <strong>${w.name}</strong></span><span style="color:#0284c7;">ดูคูน้ำ</span>
+        </button>`;
+      });
+      STATIONS.filter(s => s.name.toLowerCase().includes(term) || s.province.toLowerCase().includes(term)).slice(0, 2).forEach(s => {
+        html += `<button class="search-item" onclick="flyTo(${s.lat},${s.lng},14); closeSearch();">
+          <span>💧 <strong>${s.name}</strong> (${s.province})</span>
+        </button>`;
+      });
+      html += `<button class="search-item" style="background:#f8fafc;color:#0284c7;font-weight:600;" onclick="searchThailand()">
+        <span>🔍 ค้นหา "${q}" ทั่วประเทศไทย (OpenStreetMap)...</span>
+      </button>`;
+
+      dd.innerHTML = html;
+      dd.classList.add('open');
+    }
+
+    async function searchThailand() {
+      const q = document.getElementById('search-input').value.trim();
+      if (!q) return;
+      const dd = document.getElementById('search-dropdown');
+      dd.innerHTML = `<div style="padding:12px;font-size:12px;color:#64748b;">⏳ กำลังค้นหาสถานที่ในประเทศไทย...</div>`;
+      dd.classList.add('open');
+
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&countrycodes=th&accept-language=th&limit=5&q=${encodeURIComponent(q)}`);
+        const data = await res.json();
+        if (!data.length) {
+          dd.innerHTML = `<div style="padding:12px;font-size:12px;color:#64748b;">ไม่พบสถานที่ "${q}"</div>`;
+          return;
+        }
+        dd.innerHTML = data.map(item => `
+          <button class="search-item" onclick="flyTo(${item.lat}, ${item.lon}, 16); closeSearch();">
+            <span>📍 ${item.display_name}</span>
+          </button>
+        `).join('');
+      } catch (e) {
+        dd.innerHTML = `<div style="padding:12px;font-size:12px;color:#e11d48;">เชื่อมต่อระบบค้นหาภายนอกไม่ได้ชั่วคราว</div>`;
+      }
+    }
+
+    function closeSearch() {
+      document.getElementById('search-dropdown').classList.remove('open');
+    }
+
+    // =========================================================================
+    // 8. BOTTOM SHEETS (INCIDENT, LIST, STATION, SUSPECT, WATERWAY)
+    // =========================================================================
+    function openBottomSheet(badgeText, badgeClass, title, sub, bodyHtml, expand = false) {
+      toggleLayersPopover(false);
+      document.getElementById('sh-badge').textContent = badgeText;
+      document.getElementById('sh-badge').className = 'badge ' + badgeClass;
+      document.getElementById('sh-title').textContent = title;
+      document.getElementById('sh-sub').textContent = sub;
+      document.getElementById('sh-body').innerHTML = bodyHtml;
+      const sh = document.getElementById('bottom-sheet');
+      sh.classList.add('open');
+      sh.classList.toggle('expanded', expand);
+    }
+
+    function toggleSheetExpand() {
+      document.getElementById('bottom-sheet').classList.toggle('expanded');
+    }
+
+    function closeBottomSheet() {
+      document.getElementById('bottom-sheet').classList.remove('open', 'expanded');
+    }
+
+    function clearTrace() {
+      state.activeTrace = null;
+      document.getElementById('clear-trace-btn').classList.remove('show');
+      renderAll();
+    }
+
+    function selectIncidentById(id) {
+      const inc = incidents.find(i => i.id === id);
+      if (inc) selectIncident(inc);
+    }
+
+    function selectIncident(inc) {
+      const trace = snapToNearestWaterway(inc.lat, inc.lng);
+      if (trace) {
+        trace.incidentId = inc.id;
+        trace.linkedSuspectIds = inc.linkedSuspectIds || [];
+        state.activeTrace = trace;
+        document.getElementById('clear-trace-btn').classList.add('show');
+      }
+      flyTo(inc.lat - 0.0012, inc.lng, Math.max(state.zoom, 16));
+
+      const gmapsNav = `https://www.google.com/maps/dir/?api=1&destination=${inc.lat},${inc.lng}`;
+      const gmapsSV = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${inc.lat},${inc.lng}`;
+      const linkedSus = SUSPECTS.filter(s => (inc.linkedSuspectIds || []).includes(s.id));
+
+      const bodyHtml = `
+        <div class="btn-row">
+          <a href="${gmapsSV}" target="_blank" rel="noopener" class="action-btn action-sky">👁️ Street View 360°</a>
+          <a href="${gmapsNav}" target="_blank" rel="noopener" class="action-btn action-emerald">🧭 นำทางลงพื้นที่</a>
+        </div>
+
+        ${trace ? `
+          <div class="info-card" style="background:#eff6ff; border-color:#bfdbfe;">
+            <div style="font-weight:700; color:#1e40af; margin-bottom:4px;">🌊 ไล่สายน้ำเลาะแนวคูน้ำจริง: ${trace.waterway.name}</div>
+            <div style="font-size:11.5px; color:#1e3a8a; line-height:1.5;">
+              ⬆️ <strong>ต้นน้ำ (สีน้ำเงิน):</strong> ระยะสืบย้อน ${formatDist(trace.upDist)}<br>
+              ⬇️ <strong>ปลายน้ำ (สีแดง):</strong> ไหลต่อไปยัง ${trace.waterway.flowsTo} (${formatDist(trace.downDist)})
+            </div>
+          </div>
+        ` : ''}
+
+        ${inc.imageUrl ? `<img src="${inc.imageUrl}" style="width:100%; height:145px; object-fit:cover; border-radius:12px; border:1px solid #e2e8f0;" />` : ''}
+
+        <div class="info-card">
+          <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:6px;">
+            ${inc.symptoms.map(s => `<span class="badge badge-red" style="margin:0;">${s}</span>`).join('')}
+          </div>
+          <p style="margin:0 0 6px; color:#334155; line-height:1.5;">${inc.desc}</p>
+          <div style="font-size:11px; color:#64748b; padding-top:6px; border-top:1px solid #e2e8f0;">
+            หน่วยงานรับผิดชอบ: <strong style="color:#0f172a;">${inc.agency}</strong>
+          </div>
+        </div>
+
+        ${linkedSus.length ? `
+          <div>
+            <div style="font-weight:700; margin-bottom:6px;">🔍 จุดต้องสงสัยเหนือน้ำขึ้นไป</div>
+            ${linkedSus.map(s => `
+              <div onclick="openSuspectSheetById('${s.id}')" style="cursor:pointer; background:#fffbeb; border:1px solid #fde68a; border-radius:12px; padding:9px 11px; margin-bottom:6px;">
+                <div style="font-weight:700; color:#92400e;">🏭 ${s.name}</div>
+                <div style="font-size:11px; color:#b45309; margin-top:2px;">ความเสี่ยง: ${s.risk}</div>
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
+
+        <div>
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+            <span style="font-weight:700;">📋 สถานะการลงพื้นที่ (${inc.statusStep}/4)</span>
+            ${inc.statusStep < 4
+              ? `<button onclick="advanceStatus('${inc.id}')" class="action-btn action-emerald" style="padding:4px 10px; font-size:11px;">+ อัปเดตขั้นถัดไป</button>`
+              : `<span class="badge badge-green" style="margin:0;">✓ แก้ไขแล้ว</span>`}
+          </div>
+          <div class="timeline">
+            ${inc.timeline.map((t, idx) => `
+              <div class="tl-item">
+                <span class="tl-dot ${idx + 1 <= inc.statusStep ? 'done' : ''}"></span>
+                <div style="font-weight:700; color:${idx + 1 <= inc.statusStep ? '#0f172a' : '#94a3b8'};">${t.step}</div>
+                <div style="font-size:10.5px; color:#64748b;">${t.time} • ${t.actor}</div>
+                <div style="font-size:11.5px; color:#475569; margin-top:2px;">${t.note}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+
+      openBottomSheet(
+        inc.type === 'upstream' ? '⚠️ จุดลักลอบปล่อยน้ำ (ต้นเหตุ)' : '🚨 จุดพบผลกระทบ (ปลายเหตุ)',
+        inc.type === 'upstream' ? 'badge-amber' : 'badge-red',
+        `[${inc.id}] ${inc.title}`,
+        `${inc.address} • แตะแถบด้านบนเพื่อขยาย`,
+        bodyHtml,
+        false
+      );
+      renderAll();
+    }
+
+    function advanceStatus(id) {
+      const inc = incidents.find(i => i.id === id);
+      if (!inc || inc.statusStep >= 4) return;
+      inc.statusStep += 1;
+      const nowStr = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.';
+      const target = inc.timeline[inc.statusStep - 1];
+      if (target) {
+        target.time = 'วันนี้ ' + nowStr;
+        target.actor = 'เจ้าหน้าที่ลงพื้นที่';
+        target.note = inc.statusStep === 3
+          ? 'ลงพื้นที่จุดปลายเหตุและไล่ตรวจท่อระบายน้ำขึ้นไปทางต้นน้ำเรียบร้อย'
+          : 'ตรวจวัดคุณภาพน้ำและสั่งแก้ไขแหล่งกำเนิดมลพิษแล้ว';
+      }
+      saveIncidents();
+      selectIncident(inc);
+      showToast('อัปเดตสถานะการลงพื้นที่เรียบร้อย');
+    }
+
+    function openIncidentListSheet(btn) {
+      setActiveChip(btn);
+      const html = incidents.map(inc => `
+        <div onclick="selectIncidentById('${inc.id}')" style="cursor:pointer; border:1px solid #e2e8f0; border-radius:14px; padding:10px 12px; display:flex; align-items:flex-start; gap:10px; background:#fff;">
+          <div style="font-size:18px; margin-top:2px;">${inc.type === 'upstream' ? '⚠️' : '🚨'}</div>
+          <div style="min-width:0; flex:1;">
+            <div style="font-weight:700; color:#0f172a; line-height:1.35;">${inc.title}</div>
+            <div style="font-size:11px; color:#64748b; margin-top:3px;">${inc.address}</div>
+            <div style="display:flex; justify-content:space-between; margin-top:5px; font-size:11px;">
+              <span style="color:#475569;">${inc.id} • ขั้น ${inc.statusStep}/4</span>
+              <span style="color:#e11d48; font-weight:700;">ไล่สายน้ำ &rarr;</span>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      openBottomSheet(
+        'รายการแจ้งเหตุทั้งหมด',
+        'badge-red',
+        `จุดน้ำเสียที่กำลังติดตาม (${incidents.length} เคส)`,
+        'แตะรายการใดก็ได้เพื่อซูมดูภาพดาวเทียมและไล่สายน้ำต้น-ปลาย',
+        html,
+        true
+      );
+    }
+
+    function openStationSheet(st) {
+      clearTrace();
+      flyTo(st.lat - 0.002, st.lng, Math.max(state.zoom, 14.5));
+      const gmapsSV = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${st.lat},${st.lng}`;
+      const html = `
+        <div class="metric-grid">
+          <div class="metric-box"><div class="metric-lbl">ออกซิเจน (DO)</div><div class="metric-val" style="color:#0284c7;">${st.do}</div></div>
+          <div class="metric-box"><div class="metric-lbl">ความสกปรก (BOD)</div><div class="metric-val" style="color:#d97706;">${st.bod}</div></div>
+          <div class="metric-box"><div class="metric-lbl">ความขุ่น</div><div class="metric-val">${st.turb}</div></div>
+        </div>
+        <div class="info-card" style="line-height:1.6;">
+          <div>⬆️ <strong>ต้นน้ำมาจาก:</strong> ${st.up}</div>
+          <div>⬇️ <strong>ไหลต่อไปยัง:</strong> ${st.down}</div>
+        </div>
+        <a href="${gmapsSV}" target="_blank" rel="noopener" class="action-btn action-sky" style="width:100%;">👁️ เปิดดู Street View 360° รอบสถานี</a>
+      `;
+      openBottomSheet('💧 สถานีวัดคุณภาพน้ำ', 'badge-blue', st.name, `${st.province} • ${st.statusText}`, html, false);
+    }
+
+    function openSuspectSheetById(id) {
+      const s = SUSPECTS.find(x => x.id === id);
+      if (s) openSuspectSheet(s);
+    }
+
+    function openSuspectSheet(sus) {
+      flyTo(sus.lat - 0.001, sus.lng, Math.max(state.zoom, 17));
+      const gmapsSV = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${sus.lat},${sus.lng}`;
+      const html = `
+        <div class="info-card" style="background:#fffbeb; border-color:#fde68a;">
+          <div style="font-weight:700; color:#92400e;">ระดับความเสี่ยง: ${sus.risk}</div>
+          <p style="margin:6px 0 0; color:#78350f; line-height:1.5;">${sus.detail}</p>
+        </div>
+        <div class="btn-row">
+          <button class="action-btn action-dark" onclick="setMapStyle('satellite'); showToast('สลับเป็นภาพดาวเทียมล้วนเพื่อส่องอาคาร');">🛰️ ส่องภาพดาวเทียม</button>
+          <a href="${gmapsSV}" target="_blank" rel="noopener" class="action-btn action-sky">👁️ Street View 360°</a>
+        </div>
+      `;
+      openBottomSheet('🏭 จุดต้องสงสัยแหล่งกำเนิดมลพิษ', 'badge-amber', sus.name, `ประเภท: ${sus.type}`, html, false);
+    }
+
+    function openWaterwaySheet(w) {
+      const html = `
+        <div class="info-card" style="line-height:1.6;">
+          <div><strong>ประเภทลำน้ำ:</strong> ${w.kind === 'ditch' ? 'คูน้ำ / ลำรางระบายน้ำระดับชุมชน' : (w.kind === 'canal' ? 'คลองสาขา' : 'แม่น้ำสายหลัก')}</div>
+          <div>⬇️ <strong>ทิศทางการไหลลงสู่:</strong> ${w.flowsTo}</div>
+        </div>
+        <button class="action-btn action-rose" style="width:100%;" onclick="closeBottomSheet(); startPinDropReport();">📍 แจ้งพบจุดน้ำเสียบนแนวลำน้ำนี้</button>
+      `;
+      openBottomSheet('🌊 โครงข่ายเส้นทางน้ำ', 'badge-blue', w.name, 'แตะปุ่มด้านล่างเพื่อแจ้งเหตุหรือดูเส้นทางไหล', html, false);
+    }
+
+    // =========================================================================
+    // 9. 1-TAP PIN-DROP REPORTING (GRAB STYLE)
+    // =========================================================================
+    function startPinDropReport() {
+      closeBottomSheet();
+      toggleLayersPopover(false);
+      state.pinDropMode = true;
+      state.reportPhoto = null;
+      document.getElementById('rp-photo-status').style.display = 'none';
+      document.getElementById('report-fab').style.display = 'none';
+      document.getElementById('pin-drop-crosshair').classList.add('active');
+      document.getElementById('report-sheet').classList.add('open');
+      debouncePinGeocode();
+    }
+
+    function cancelPinDropReport() {
+      state.pinDropMode = false;
+      document.getElementById('pin-drop-crosshair').classList.remove('active');
+      document.getElementById('report-sheet').classList.remove('open');
+      document.getElementById('report-fab').style.display = 'inline-flex';
+    }
+
+    function setReportType(type) {
+      state.reportType = type;
+      document.getElementById('rp-opt-down').className = 'type-opt ' + (type === 'downstream' ? 'sel-down' : '');
+      document.getElementById('rp-opt-up').className = 'type-opt ' + (type === 'upstream' ? 'sel-up' : '');
+    }
+
+    function handleReportPhoto(input) {
+      if (input.files && input.files[0]) {
+        const file = input.files[0];
+        const st = document.getElementById('rp-photo-status');
+        st.textContent = '✓ แนบภาพแล้ว: ' + file.name;
+        st.style.display = 'block';
+        const reader = new FileReader();
+        reader.onload = (e) => { state.reportPhoto = e.target.result; };
+        reader.readAsDataURL(file);
+      }
+    }
+
+    let geocodeTimer = null;
+    function debouncePinGeocode() {
+      clearTimeout(geocodeTimer);
+      const lat = state.lat, lng = state.lng;
+      document.getElementById('rp-addr').textContent = `พิกัด ${lat.toFixed(5)}, ${lng.toFixed(5)} (กำลังระบุตำบล/เขต...)`;
+      geocodeTimer = setTimeout(async () => {
+        try {
+          const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&accept-language=th`);
+          const data = await res.json();
+          const a = data.address || {};
+          const sub = a.suburb || a.quarter || a.village || a.town || 'พื้นที่ใกล้แหล่งน้ำ';
+          const dist = a.city_district || a.district || a.county || '';
+          const prov = a.province || a.state || a.city || 'ประเทศไทย';
+          state.reportAddr = `${sub} ${dist} ${prov}`.trim();
+          state.reportAgency = `อปท./สำนักงานเขต (${dist || prov}) & สคพ. ในพื้นที่`;
+          document.getElementById('rp-addr').textContent = `📍 ${state.reportAddr}`;
+        } catch (e) {
+          state.reportAddr = `พิกัด ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+          state.reportAgency = 'หน่วยงานสิ่งแวดล้อมและ อปท. ในพื้นที่';
+          document.getElementById('rp-addr').textContent = `📍 ${state.reportAddr}`;
+        }
+      }, 450);
+    }
+
+    function submitPinDropReport() {
+      const lat = state.lat, lng = state.lng;
+      const title = document.getElementById('rp-title').value.trim() || 'จุดแจ้งเหตุน้ำเสีย (รายงานใหม่จากพื้นที่)';
+      const desc = document.getElementById('rp-note').value.trim() || 'ประชาชนปักหมุดแจ้งพบความผิดปกติของน้ำผ่านเว็บน้ำใสทั่วไทย';
+      const syms = Array.from(document.querySelectorAll('#rp-symptoms .sym-chip.selected')).map(el => el.textContent.trim());
+
+      // Find nearest suspected source
+      let nearSus = SUSPECTS[0].id, minD = Infinity;
+      SUSPECTS.forEach(s => {
+        const d = haversineMeters(lat, lng, s.lat, s.lng);
+        if (d < minD) { minD = d; nearSus = s.id; }
+      });
+
+      const newInc = {
+        id: 'NS-2026-' + Math.floor(1000 + Math.random() * 9000),
+        title,
+        type: state.reportType,
+        lat, lng,
+        address: state.reportAddr,
+        agency: state.reportAgency,
+        imageUrl: state.reportPhoto,
+        symptoms: syms.length ? syms : ['🖤 น้ำสีดำ/ขุ่น'],
+        desc,
+        time: 'เมื่อสักครู่',
+        statusStep: 2,
+        linkedSuspectIds: [nearSus],
+        timeline: [
+          { step: '1. รับแจ้งเหตุเข้าระบบ', time: 'เมื่อสักครู่', actor: 'ประชาชนผู้แจ้งเหตุ', note: 'ปักหมุดพิกัด GPS และระบุอาการน้ำเสียแล้ว' },
+          { step: '2. ส่งต่อหน่วยงานพื้นที่', time: 'เมื่อสักครู่', actor: 'ระบบอัตโนมัติ น้ำใสทั่วไทย', note: `ส่งแจ้งเตือนไปยัง ${state.reportAgency}` },
+          { step: '3. เจ้าหน้าที่ลงพื้นที่ตรวจ', time: 'รอเจ้าหน้าที่รับเรื่อง', actor: 'ทีมตรวจสอบพื้นที่', note: 'กำลังจัดส่งเจ้าหน้าที่เข้าตรวจสอบ' },
+          { step: '4. ผลตรวจคุณภาพน้ำ & แก้ไข', time: 'รอดำเนินการ', actor: 'หน่วยงานรับผิดชอบ', note: 'รอผลการตรวจสอบและแก้ไข' }
+        ]
+      };
+
+      incidents.unshift(newInc);
+      saveIncidents();
+      document.getElementById('rp-title').value = '';
+      document.getElementById('rp-note').value = '';
+      cancelPinDropReport();
+      selectIncident(newInc);
+      showToast('บันทึกจุดน้ำเสียและไล่สายน้ำเรียบร้อย!');
+    }
+
+    // =========================================================================
+    // 10. NATIONAL DASHBOARD (PURE SVG CHART) & EXPORT (GEOJSON / CSV)
+    // =========================================================================
+    function updateCounters() {
+      document.getElementById('chip-inc-count').textContent = incidents.length;
+      document.getElementById('dash-st').textContent = STATIONS.length + ' แห่ง';
+      document.getElementById('dash-sus').textContent = SUSPECTS.length + ' จุด';
+      document.getElementById('dash-inc').textContent = incidents.length + ' เคส';
+    }
+
+    function openDashboardModal() {
+      toggleLayersPopover(false);
+      updateCounters();
+      const bars = [
+        { lbl: 'ปิง', val: 7.2, col: '#0ea5e9' },
+        { lbl: 'เจ้าพระยา', val: 6.4, col: '#10b981' },
+        { lbl: 'ตาปี', val: 6.5, col: '#0ea5e9' },
+        { lbl: 'ท่าจีน', val: 5.1, col: '#38bdf8' },
+        { lbl: 'ชี-มูล', val: 4.1, col: '#f59e0b' },
+        { lbl: 'ภาษีเจริญ', val: 2.6, col: '#f97316' },
+        { lbl: 'แสนแสบ', val: 2.1, col: '#e11d48' }
+      ];
+      document.getElementById('svg-chart-wrap').innerHTML = bars.map(b => `
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px; font-size:11.5px;">
+          <div style="width:62px; text-align:right; color:#475569; font-weight:600;">${b.lbl}</div>
+          <div style="flex:1; background:#e2e8f0; height:12px; border-radius:99px; overflow:hidden;">
+            <div style="width:${(b.val / 8) * 100}%; height:100%; background:${b.col}; border-radius:99px;"></div>
+          </div>
+          <div style="width:36px; font-weight:700; color:#0f172a;">${b.val}</div>
+        </div>
+      `).join('');
+      document.getElementById('dashboard-modal').classList.add('open');
+    }
+
+    function closeDashboardModal() {
+      document.getElementById('dashboard-modal').classList.remove('open');
+    }
+
+    function downloadTextFile(filename, text, mime) {
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportGeoJSON() {
+      const geojson = {
+        type: 'FeatureCollection',
+        features: incidents.map(i => ({
+          type: 'Feature',
+          properties: { id: i.id, title: i.title, type: i.type, address: i.address, agency: i.agency, statusStep: i.statusStep, symptoms: i.symptoms.join(', ') },
+          geometry: { type: 'Point', coordinates: [i.lng, i.lat] }
+        }))
+      };
+      downloadTextFile('namsai_incidents.geojson', JSON.stringify(geojson, null, 2), 'application/geo+json');
+      showToast('ดาวน์โหลดไฟล์ GeoJSON แล้ว');
+    }
+
+    function exportCSV() {
+      const head = ['ID', 'Title', 'Type', 'Latitude', 'Longitude', 'Address', 'Agency', 'Symptoms', 'StatusStep'];
+      const rows = incidents.map(i => [
+        i.id, `"${i.title}"`, i.type, i.lat, i.lng, `"${i.address}"`, `"${i.agency}"`, `"${i.symptoms.join('; ')}"`, i.statusStep
+      ].join(','));
+      downloadTextFile('namsai_incidents.csv', '\uFEFF' + [head.join(','), ...rows].join('\n'), 'text/csv;charset=utf-8;');
+      showToast('ดาวน์โหลดไฟล์ CSV สำหรับ Excel แล้ว');
+    }
+
+    function resetSavedData() {
+      safeStorage.remove(STORE_KEY);
+      incidents = JSON.parse(JSON.stringify(DEFAULT_INCIDENTS));
+      clearTrace();
+      closeBottomSheet();
+      closeDashboardModal();
+      updateCounters();
+      renderAll();
+      showToast('รีเซ็ตข้อมูลกลับเป็นค่าเริ่มต้นแล้ว');
+    }
+
+    // Boot
+    updateCounters();
+    resizeCanvases();
+  </script>
+</body>
+</html>
