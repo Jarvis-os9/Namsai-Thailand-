@@ -240,6 +240,51 @@
       border-radius: 999px;
     }
 
+    /* Quick Onboarding Hint Banner (Dismissible) */
+    #quick-hint-bar {
+      position: fixed;
+      top: calc(104px + var(--safe-top));
+      left: 12px;
+      right: 64px;
+      max-width: 440px;
+      z-index: 24;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #f8fafc;
+      border-radius: 14px;
+      padding: 8px 10px;
+      font-size: 11.5px;
+      line-height: 1.45;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: var(--shadow-md);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    #quick-hint-bar.hidden { display: none; }
+    .hint-link {
+      border: none;
+      background: rgba(56, 189, 248, 0.22);
+      color: #7dd3fc;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .hint-close {
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 16px;
+      cursor: pointer;
+      padding: 0 2px;
+      flex-shrink: 0;
+    }
+
     /* Right-side Floating Controls */
     .right-controls {
       position: fixed;
@@ -267,11 +312,31 @@
       justify-content: center;
       box-shadow: var(--shadow-md);
       cursor: pointer;
-      transition: transform 0.12s;
+      transition: transform 0.12s, background 0.18s, color 0.18s, box-shadow 0.18s;
       position: relative;
     }
     .ctrl-btn:active { transform: scale(0.92); }
     .ctrl-btn.active { background: #0284c7; color: #fff; border-color: #0284c7; }
+
+    /* Enhanced GPS Locate Button */
+    .ctrl-btn.gps-btn {
+      color: #2563eb;
+      border: 1.5px solid rgba(37, 99, 235, 0.28);
+    }
+    .ctrl-btn.gps-btn.locked {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #ffffff;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.45);
+    }
+    .ctrl-btn.gps-btn.locating svg {
+      animation: gpsSpin 1s linear infinite;
+    }
+    @keyframes gpsSpin {
+      0% { transform: scale(0.92); opacity: 0.65; }
+      50% { transform: scale(1.1); opacity: 1; }
+      100% { transform: scale(0.92); opacity: 0.65; }
+    }
 
     .zoom-group {
       display: flex;
@@ -296,7 +361,7 @@
     .zoom-group button:first-child { border-bottom: 1px solid #e2e8f0; }
     .zoom-group button:active { background: #e2e8f0; }
 
-    /* Bottom Left Stack: Feedback Button + Scale Bar */
+    /* Bottom Left Stack: Legend + Feedback + Scale Bar */
     .bottom-left-stack {
       position: fixed;
       bottom: calc(16px + var(--safe-bottom));
@@ -308,23 +373,30 @@
       gap: 7px;
     }
 
-    .feedback-fab {
+    .bottom-left-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill-fab {
       border: 1px solid rgba(255, 255, 255, 0.75);
       background: rgba(255, 255, 255, 0.96);
       backdrop-filter: blur(10px);
       color: #0f172a;
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 700;
-      padding: 8px 13px;
+      padding: 8px 11px;
       border-radius: 999px;
       box-shadow: var(--shadow-md);
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       transition: transform 0.12s;
     }
-    .feedback-fab:active { transform: scale(0.95); }
+    .pill-fab:active { transform: scale(0.95); }
+    .pill-fab.legend-active { background: #0f172a; color: #fff; border-color: #0f172a; }
 
     .scale-hud {
       background: rgba(15, 23, 42, 0.78);
@@ -345,6 +417,43 @@
       border-top: none;
       min-width: 34px;
     }
+
+    /* Legend & Guide Popover Card */
+    #legend-card {
+      position: fixed;
+      bottom: calc(96px + var(--safe-bottom));
+      left: 12px;
+      right: 12px;
+      max-width: 340px;
+      z-index: 46;
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(12px);
+      border-radius: 18px;
+      box-shadow: var(--shadow-lg);
+      border: 1px solid var(--border);
+      padding: 14px;
+      display: none;
+      font-size: 12px;
+    }
+    #legend-card.open { display: block; }
+    .leg-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 6px 0;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .leg-row:last-child { border-bottom: none; }
+    .leg-swatch {
+      width: 28px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 3px;
+    }
+    .leg-line { width: 26px; height: 3px; border-radius: 99px; }
+    .leg-line-dash { width: 26px; border-top: 2.5px dashed; }
 
     /* Primary Report FAB (Bottom Right) */
     .report-fab {
@@ -390,6 +499,87 @@
       white-space: nowrap;
     }
     #clear-trace-btn.show { display: inline-flex; }
+
+    /* Live User GPS Blue Dot */
+    .user-loc-wrap {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 18;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .user-loc-core {
+      position: relative;
+      width: 16px;
+      height: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .user-loc-halo {
+      position: absolute;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(37, 99, 235, 0.24);
+      border: 1px solid rgba(59, 130, 246, 0.45);
+      animation: userHaloPulse 2.2s ease-out infinite;
+    }
+    @keyframes userHaloPulse {
+      0% { transform: scale(0.65); opacity: 0.9; }
+      75% { transform: scale(1.35); opacity: 0.15; }
+      100% { transform: scale(1.45); opacity: 0; }
+    }
+    .user-loc-dot {
+      position: relative;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #2563eb;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 2px 7px rgba(37, 99, 235, 0.65);
+      z-index: 2;
+    }
+    .user-loc-tag {
+      margin-top: 5px;
+      padding: 1.5px 6px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      color: #ffffff;
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.1px;
+      white-space: nowrap;
+      border: 1px solid rgba(96, 165, 250, 0.75);
+      box-shadow: 0 2px 5px rgba(0,0,0,0.28);
+    }
+
+    /* User Tapped Dropped Pin Marker */
+    .dropped-pin-wrap {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      pointer-events: auto;
+      z-index: 22;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      animation: pinBounceIn 0.26s cubic-bezier(0.22, 1.4, 0.36, 1);
+    }
+    @keyframes pinBounceIn {
+      0% { transform: translate(-50%, -140%) scale(0.75); opacity: 0.3; }
+      100% { transform: translate(-50%, -100%) scale(1); opacity: 1; }
+    }
+    .dropped-pin-shadow {
+      width: 12px;
+      height: 5px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.42);
+      margin-top: -3px;
+    }
 
     /* Interactive Map Pins & Smart Labels */
     .map-pin {
@@ -599,6 +789,7 @@
     .badge-amber { background: #fef3c7; color: #b45309; }
     .badge-blue { background: #e0f2fe; color: #0369a1; }
     .badge-green { background: #d1fae5; color: #047857; }
+    .badge-purple { background: #f3e8ff; color: #7e22ce; }
 
     .btn-row {
       display: grid;
@@ -797,7 +988,7 @@
     .text-field:focus, .text-area:focus { border-color: #0284c7; }
     .text-area { min-height: 76px; resize: vertical; }
 
-    /* Modal Backdrop (Dashboard, Backend Config & Admin) */
+    /* Modal Backdrop */
     .modal-bg {
       position: fixed;
       inset: 0;
@@ -937,15 +1128,22 @@
     </div>
 
     <div class="chips-row" id="quick-chips">
-      <button class="chip scan-chip" id="btn-scan-osm" onclick="scanLiveMicroWaterways()">🛰️ ดึงคูน้ำจริงบริเวณนี้</button>
-      <button class="chip active" data-zone="bangkae" onclick="flyToZone('bangkae', this)">🏘️ คูน้ำคอนโดบางแค</button>
-      <button class="chip" data-zone="sukhumvit" onclick="flyToZone('sukhumvit', this)">🏙️ คลองสุขุมวิท</button>
+      <button class="chip scan-chip" id="btn-scan-osm" onclick="scanLiveMicroWaterways(true)">🌊 ดึงคลอง/คูน้ำจริงบริเวณนี้</button>
+      <button class="chip active" data-zone="bangkae" onclick="flyToZone('bangkae', this)">🏘️ คลองบางแค</button>
+      <button class="chip" data-zone="sukhumvit" onclick="flyToZone('sukhumvit', this)">🏙️ คลองพระโขนง-แสนแสบ</button>
       <button class="chip" data-zone="latphrao" onclick="flyToZone('latphrao', this)">🏢 คลองลาดพร้าว</button>
       <button class="chip" data-zone="incidents" onclick="openIncidentListSheet(this)">
         🚨 เคสน้ำเสีย <span class="chip-badge" id="chip-inc-count">5</span>
       </button>
       <button class="chip" data-zone="thailand" onclick="flyToZone('thailand', this)">🇹🇭 ทั่วประเทศ</button>
     </div>
+  </div>
+
+  <!-- Quick Guide Hint Banner (Explains Tap-to-Pin & Blue Line Immediately) -->
+  <div id="quick-hint-bar">
+    <span style="flex:1;">💡 <strong>จิ้มบนแผนที่</strong>เพื่อปักหมุดแจ้งเหตุได้ทันที • <strong>เส้นฟ้า</strong>คือแนวคลอง/คูน้ำจริงตามแผนที่</span>
+    <button class="hint-link" onclick="toggleLegendCard(true)">ดูสัญลักษณ์</button>
+    <button class="hint-close" aria-label="ปิดคำแนะนำ" onclick="dismissQuickHint()">&times;</button>
   </div>
 
   <!-- Right Floating Map Controls -->
@@ -955,7 +1153,16 @@
       <button onclick="zoomBy(1)" aria-label="ซูมเข้า">+</button>
       <button onclick="zoomBy(-1)" aria-label="ซูมออก">−</button>
     </div>
-    <button class="ctrl-btn" title="ตำแหน่งปัจจุบัน GPS" onclick="locateUser()">◎</button>
+    <button id="btn-locate" class="ctrl-btn gps-btn" title="ตำแหน่งปัจจุบันของฉัน (GPS)" aria-label="ตำแหน่งปัจจุบันของฉัน" onclick="locateUser()">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="6.5"></circle>
+        <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"></circle>
+        <line x1="12" y1="2.2" x2="12" y2="5.2"></line>
+        <line x1="12" y1="18.8" x2="12" y2="21.8"></line>
+        <line x1="2.2" y1="12" x2="5.2" y2="12"></line>
+        <line x1="18.8" y1="12" x2="21.8" y2="12"></line>
+      </svg>
+    </button>
     <button class="ctrl-btn" title="ภาพรวมประเทศ & หลังบ้านเจ้าของเว็บ" onclick="openDashboardModal('overview')">📊</button>
   </div>
 
@@ -976,7 +1183,7 @@
       <input type="checkbox" id="chk-faint" checked onchange="state.ultraThin=this.checked; renderAll();">
     </label>
     <label class="toggle-row">
-      <span>🌊 คูน้ำเล็กๆ และแม่น้ำสายหลัก</span>
+      <span>🌊 แนวคลอง/คูน้ำจริง (OpenStreetMap)</span>
       <input type="checkbox" checked onchange="state.layers.rivers=this.checked; renderAll();">
     </label>
     <label class="toggle-row">
@@ -993,17 +1200,71 @@
     </label>
   </div>
 
-  <!-- Bottom Left: User Feedback Button + Scale Bar -->
+  <!-- Legend & How-to-Use Card -->
+  <div id="legend-card">
+    <div class="pop-title" style="margin-bottom:6px;">
+      <span>ℹ️ ความหมายของเส้นสี &amp; วิธีใช้งาน</span>
+      <button class="close-icon" onclick="toggleLegendCard(false)">&times;</button>
+    </div>
+
+    <div class="leg-row">
+      <div class="leg-swatch"><div class="leg-line" style="background:#38bdf8;"></div></div>
+      <div>
+        <strong>เส้นสีฟ้า / เขียวมิ้นต์ประ = แนวคลองและคูน้ำจริง</strong>
+        <div style="font-size:11px; color:#64748b;">ดึงพิกัดตามลำน้ำจริงจากแผนที่โลก OpenStreetMap (ไม่ใช่เส้นทางน้ำเสีย)</div>
+      </div>
+    </div>
+
+    <div class="leg-row">
+      <div class="leg-swatch"><div class="leg-line" style="background:#2563eb; height:4px;"></div></div>
+      <div>
+        <strong>เส้นสีน้ำเงินเข้ม (จุดวิ่งย้อน ⬆️) = ทิศทางต้นน้ำ</strong>
+        <div style="font-size:11px; color:#64748b;">ใช้ไล่ย้อนขึ้นไปหาต้นตอหรือโรงงาน/ท่อระบายน้ำเหนือจุดเกิดเหตุ</div>
+      </div>
+    </div>
+
+    <div class="leg-row">
+      <div class="leg-swatch"><div class="leg-line-dash" style="border-color:#f43f5e;"></div></div>
+      <div>
+        <strong>เส้นสีแดงประ (จุดวิ่งลง ⬇️) = ทิศทางปลายน้ำ</strong>
+        <div style="font-size:11px; color:#64748b;">แสดงทิศทางที่น้ำเสียจะไหลต่อไป เพื่อแจ้งเตือนชุมชนปลายน้ำ</div>
+      </div>
+    </div>
+
+    <div class="leg-row">
+      <div class="leg-swatch">
+        <div style="width:13px;height:13px;border-radius:50%;background:#2563eb;border:2px solid #fff;box-shadow:0 0 0 3px rgba(37,99,235,0.28);"></div>
+      </div>
+      <div>
+        <strong>จุดสีน้ำเงินกระพริบ = ตำแหน่งของคุณ (GPS)</strong>
+        <div style="font-size:11px; color:#64748b;">กดปุ่มเป้าสีน้ำเงินด้านขวาเพื่ออัปเดตตำแหน่งปัจจุบันของคุณ</div>
+      </div>
+    </div>
+
+    <div style="margin-top:8px; background:#f0f9ff; border:1px solid #bae6fd; border-radius:10px; padding:8px 10px; font-size:11.5px; color:#0369a1; line-height:1.5;">
+      <strong>วิธีใช้งานง่ายๆ:</strong><br>
+      1. <strong>แตะจิ้มที่จุดใดก็ได้บนแผนที่</strong> เพื่อปักหมุดดูที่อยู่ ไล่สายน้ำ หรือแจ้งน้ำเสียตรงจุดนั้นทันที<br>
+      2. <strong>แตะที่หมุดแดง 🚨</strong> เพื่อดูรายละเอียดเคสและเส้นไล่สายน้ำต้น-ปลาย
+    </div>
+  </div>
+
+  <!-- Bottom Left: Legend Button + Feedback Button + Scale Bar -->
   <div class="bottom-left-stack">
-    <button class="feedback-fab" onclick="openFeedbackSheet()">
-      <span>💬</span>
-      <span>แนะนำติชม</span>
-    </button>
+    <div class="bottom-left-pills">
+      <button id="btn-legend" class="pill-fab" onclick="toggleLegendCard()">
+        <span>ℹ️</span>
+        <span>เส้นสีคืออะไร</span>
+      </button>
+      <button class="pill-fab" onclick="openFeedbackSheet()">
+        <span>💬</span>
+        <span>แนะนำติชม</span>
+      </button>
+    </div>
     <div class="scale-hud">
       <div id="scale-bar" class="scale-bar-line" style="width: 52px;"></div>
       <span id="scale-text">100 ม.</span>
       <span style="opacity:0.45;">|</span>
-      <span id="zoom-text">Z 16.5</span>
+      <span id="zoom-text">Z 16.0</span>
     </div>
   </div>
 
@@ -1018,7 +1279,7 @@
 
   <!-- Pin-Drop Crosshair -->
   <div id="pin-drop-crosshair">
-    <div class="crosshair-pill">เลื่อนแผนที่ให้ปลายหมุดตรงจุดน้ำเสีย</div>
+    <div class="crosshair-pill">แตะหรือเลื่อนแผนที่ให้ปลายหมุดตรงจุดน้ำเสีย</div>
     <svg width="38" height="44" viewBox="0 0 38 44" fill="none">
       <path d="M19 0C8.5 0 0 8.5 0 19C0 32.5 19 44 19 44C19 44 38 32.5 38 19C38 8.5 29.5 0 19 0Z" fill="#E11D48"/>
       <circle cx="19" cy="18" r="7" fill="white"/>
@@ -1078,7 +1339,15 @@
         <input type="file" accept="image/*" style="display:none;" onchange="handleReportPhoto(this)">
       </label>
       <button type="button" class="action-btn action-emerald" style="padding:8px 12px;" onclick="locateUser(true)">
-        ◎ ดึง GPS
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="6.5"></circle>
+          <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"></circle>
+          <line x1="12" y1="2.2" x2="12" y2="5.2"></line>
+          <line x1="12" y1="18.8" x2="12" y2="21.8"></line>
+          <line x1="2.2" y1="12" x2="5.2" y2="12"></line>
+          <line x1="18.8" y1="12" x2="21.8" y2="12"></line>
+        </svg>
+        ตำแหน่งฉัน
       </button>
     </div>
     <div id="rp-photo-status" style="font-size:11px; color:#059669; font-weight:600; margin-bottom:8px; display:none;"></div>
@@ -1119,7 +1388,7 @@
     <input id="fb-contact" class="text-field" type="text" placeholder="ชื่อเล่น / ชื่อคอนโดหรือชุมชน / อีเมลติดต่อกลับ (ไม่บังคับ)" />
 
     <div style="font-size:11px; color:#64748b; margin-bottom:10px;">
-      📍 ระบบจะแนบพิกัดตำแหน่งแผนที่ปัจจุบัน (<span id="fb-coord-preview">13.7145, 100.4090</span>) เพื่อช่วยให้ทีมงานตรวจสอบพื้นที่ได้ตรงจุด
+      📍 ระบบจะแนบพิกัดตำแหน่งแผนที่ปัจจุบัน (<span id="fb-coord-preview">13.7115, 100.4095</span>) เพื่อช่วยให้ทีมงานตรวจสอบพื้นที่ได้ตรงจุด
     </div>
 
     <button class="action-btn action-dark" style="width:100%; padding:11px; font-size:13.5px;" onclick="submitUserFeedback()">
@@ -1153,14 +1422,14 @@
 
   <script>
     // =========================================================================
-    // 0. OWNER CONFIGURATION (ระยะที่ 1 & ระยะที่ 2: Analytics, Supabase, Officer PIN)
+    // 0. OWNER CONFIGURATION
     // =========================================================================
     const DEFAULT_CONFIG = {
-      supabaseUrl: '',        // ใส่ URL ของโปรเจกต์ Supabase เช่น https://xxxx.supabase.co
-      supabaseAnonKey: '',    // ใส่ Anon Public Key ของ Supabase
-      clarityProjectId: '',   // ใส่ Microsoft Clarity Project ID เพื่อดู Heatmap/คนเข้าเว็บ
-      gaMeasurementId: '',    // ใส่ Google Analytics 4 ID เช่น G-XXXXXXXXXX
-      officerPin: '2569'      // รหัส PIN สำหรับเจ้าหน้าที่/แอดมินในการกดอัปเดตสถานะลงพื้นที่
+      supabaseUrl: '',
+      supabaseAnonKey: '',
+      clarityProjectId: '',
+      gaMeasurementId: '',
+      officerPin: '2569'
     };
 
     const safeStorage = {
@@ -1228,81 +1497,31 @@
       return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     }
 
+    function dismissQuickHint() {
+      document.getElementById('quick-hint-bar').classList.add('hidden');
+      safeStorage.set('namsai_hint_dismissed_v7', '1');
+    }
+
+    function toggleLegendCard(force) {
+      const card = document.getElementById('legend-card');
+      const open = typeof force === 'boolean' ? force : !card.classList.contains('open');
+      card.classList.toggle('open', open);
+      document.getElementById('btn-legend').classList.toggle('legend-active', open);
+      if (open) {
+        toggleLayersPopover(false);
+        dismissQuickHint();
+      }
+    }
+
     // =========================================================================
-    // 2. NATIONAL & MICRO-CONDO WATERWAYS + OVERPASS LIVE SCANNER (ระยะที่ 3)
+    // 2. ACCURATE WATERWAY ARCHITECTURE:
+    //    - Country Zoom (Z < 12.2): Simplified National Rivers only
+    //    - Neighborhood/Street Zoom (Z >= 12.2): REAL OpenStreetMap Waterways
+    //      (Never draws fake straight lines across people's houses!)
     // =========================================================================
-    const WATERWAYS = [
+    const NATIONAL_RIVERS = [
       {
-        id: 'w-bk-ditch1', name: 'คูน้ำซอยเพชรเกษม 47/1 (ข้างคอนโดบางแค)', kind: 'ditch',
-        flowsTo: 'คลองบางแค -> คลองภาษีเจริญ',
-        coords: [
-          [13.7192, 100.4052], [13.7176, 100.4064], [13.7160, 100.4075],
-          [13.7145, 100.4086], [13.7131, 100.4096], [13.7118, 100.4105]
-        ]
-      },
-      {
-        id: 'w-bk-ditch2', name: 'คูระบายน้ำข้างคอนโดเพชรเกษม 62', kind: 'ditch',
-        flowsTo: 'คลองบางแค -> คลองภาษีเจริญ',
-        coords: [
-          [13.7155, 100.4152], [13.7141, 100.4136], [13.7128, 100.4121], [13.7118, 100.4105]
-        ]
-      },
-      {
-        id: 'w-bk-canal', name: 'คลองบางแค', kind: 'canal',
-        flowsTo: 'คลองภาษีเจริญ -> คลองบางกอกใหญ่ -> แม่น้ำเจ้าพระยา',
-        coords: [
-          [13.7260, 100.4040], [13.7185, 100.4082], [13.7118, 100.4105],
-          [13.7082, 100.4116], [13.7042, 100.4132]
-        ]
-      },
-      {
-        id: 'w-phasi', name: 'คลองภาษีเจริญ', kind: 'canal',
-        flowsTo: 'คลองบางกอกใหญ่ -> แม่น้ำเจ้าพระยา',
-        coords: [
-          [13.6945, 100.3450], [13.6995, 100.3820], [13.7042, 100.4132],
-          [13.7112, 100.4368], [13.7190, 100.4560], [13.7252, 100.4695]
-        ]
-      },
-      {
-        id: 'w-suk71-ditch', name: 'คูน้ำซอยสุขุมวิท 71 (ข้างกลุ่มคอนโดปรีดี)', kind: 'ditch',
-        flowsTo: 'คลองพระโขนง -> แม่น้ำเจ้าพระยา',
-        coords: [
-          [13.7365, 100.6012], [13.7310, 100.5998], [13.7248, 100.5985], [13.7178, 100.5968]
-        ]
-      },
-      {
-        id: 'w-saensaep', name: 'คลองแสนแสบ', kind: 'canal',
-        flowsTo: 'คลองมหานาค -> แม่น้ำเจ้าพระยา',
-        coords: [
-          [13.8550, 100.8620], [13.8120, 100.7850], [13.7680, 100.6820],
-          [13.7520, 100.6050], [13.7485, 100.5480], [13.7550, 100.5020]
-        ]
-      },
-      {
-        id: 'w-phrakanong', name: 'คลองพระโขนง', kind: 'canal',
-        flowsTo: 'ประตูระบายน้ำพระโขนง -> แม่น้ำเจ้าพระยา',
-        coords: [
-          [13.7520, 100.6050], [13.7330, 100.6060], [13.7178, 100.5968],
-          [13.7095, 100.5915], [13.7042, 100.5835]
-        ]
-      },
-      {
-        id: 'w-lp-ditch', name: 'คูระบายน้ำซอยลาดพร้าว-รัชดา 32', kind: 'ditch',
-        flowsTo: 'คลองลาดพร้าว -> คลองแสนแสบ',
-        coords: [
-          [13.8115, 100.5790], [13.8065, 100.5835], [13.8020, 100.5880]
-        ]
-      },
-      {
-        id: 'w-latphrao', name: 'คลองลาดพร้าว', kind: 'canal',
-        flowsTo: 'อุโมงค์ระบายน้ำพระราม 9 -> แม่น้ำเจ้าพระยา',
-        coords: [
-          [13.8680, 100.6040], [13.8350, 100.5960], [13.8020, 100.5880],
-          [13.7760, 100.5855], [13.7505, 100.5870]
-        ]
-      },
-      {
-        id: 'w-chaophraya', name: 'แม่น้ำเจ้าพระยา', kind: 'river',
+        id: 'nat-chaophraya', name: 'แม่น้ำเจ้าพระยา', kind: 'river', isNationalOverview: true,
         flowsTo: 'ปากอ่าวไทย จ.สมุทรปราการ',
         coords: [
           [15.7050, 100.1350], [14.9000, 100.4000], [14.3520, 100.5650],
@@ -1310,7 +1529,7 @@
         ]
       },
       {
-        id: 'w-thachin', name: 'แม่น้ำท่าจีน', kind: 'river',
+        id: 'nat-thachin', name: 'แม่น้ำท่าจีน', kind: 'river', isNationalOverview: true,
         flowsTo: 'อ่าวไทย จ.สมุทรสาคร',
         coords: [
           [14.4700, 100.1200], [13.8200, 100.1850], [13.7350, 100.2150],
@@ -1318,7 +1537,7 @@
         ]
       },
       {
-        id: 'w-ping', name: 'แม่น้ำปิง', kind: 'river',
+        id: 'nat-ping', name: 'แม่น้ำปิง', kind: 'river', isNationalOverview: true,
         flowsTo: 'ปากน้ำโพ -> แม่น้ำเจ้าพระยา',
         coords: [
           [18.7883, 98.9986], [18.2500, 98.6500], [17.2425, 98.9722],
@@ -1326,14 +1545,14 @@
         ]
       },
       {
-        id: 'w-chi', name: 'แม่น้ำชี', kind: 'river',
+        id: 'nat-chi', name: 'แม่น้ำชี', kind: 'river', isNationalOverview: true,
         flowsTo: 'แม่น้ำมูล -> แม่น้ำโขง',
         coords: [
           [16.4322, 102.8236], [16.1850, 103.3000], [16.0538, 103.6520], [15.2287, 104.8564]
         ]
       },
       {
-        id: 'w-tapi', name: 'แม่น้ำตาปี', kind: 'river',
+        id: 'nat-tapi', name: 'แม่น้ำตาปี', kind: 'river', isNationalOverview: true,
         flowsTo: 'อ่าวบ้านดอน ทะเลอ่าวไทย',
         coords: [
           [8.4304, 99.6500], [8.8500, 99.3200], [9.1382, 99.3217]
@@ -1341,30 +1560,71 @@
       }
     ];
 
+    // Real OSM waterways loaded accurately along actual canals & ditches
+    const LIVE_WATERWAYS = [];
     const scannedOsmIds = new Set();
+    const scannedGridCells = new Set();
     let isScanningOsm = false;
+    let autoScanTimer = null;
 
-    async function scanLiveMicroWaterways() {
+    function getOverpassEndpoints() {
+      return [
+        'https://overpass-api.de/api/interpreter',
+        'https://overpass.kumi.systems/api/interpreter'
+      ];
+    }
+
+    async function fetchOverpassWithMirror(query) {
+      const endpoints = getOverpassEndpoints();
+      for (const url of endpoints) {
+        try {
+          const controller = new AbortController();
+          const tid = setTimeout(() => controller.abort(), 9000);
+          const res = await fetch(url, {
+            method: 'POST',
+            body: 'data=' + encodeURIComponent(query),
+            signal: controller.signal
+          });
+          clearTimeout(tid);
+          if (res.ok) {
+            return await res.json();
+          }
+        } catch (e) {}
+      }
+      throw new Error('All Overpass mirrors busy');
+    }
+
+    function scheduleAutoWaterwayScan() {
+      if (state.zoom < 13.0) return;
+      const cellKey = `${Math.round(state.lat * 55)}_${Math.round(state.lng * 55)}`;
+      if (scannedGridCells.has(cellKey)) return;
+      clearTimeout(autoScanTimer);
+      autoScanTimer = setTimeout(() => {
+        scanLiveMicroWaterways(false, cellKey);
+      }, 650);
+    }
+
+    async function scanLiveMicroWaterways(manual = false, cellKeyOverride = null) {
       if (isScanningOsm) return;
       if (state.zoom < 12.5) {
-        showToast('กรุณาซูมเข้าไปใกล้พื้นที่ชุมชน/คอนโด (Z 13+) ก่อนกดสแกนคูน้ำจริง');
+        if (manual) showToast('กรุณาซูมเข้าไปใกล้พื้นที่ชุมชน (Z 13+) เพื่อดึงแนวคลอง/คูน้ำจริง');
         return;
       }
+
+      const cellKey = cellKeyOverride || `${Math.round(state.lat * 55)}_${Math.round(state.lng * 55)}`;
+      if (!manual && scannedGridCells.has(cellKey)) return;
+
       isScanningOsm = true;
       const btn = document.getElementById('btn-scan-osm');
-      const origText = btn.textContent;
-      btn.textContent = '⏳ กำลังดึงแนวคูน้ำ...';
+      btn.textContent = '⏳ กำลังดึงแนวคลองจริง...';
 
       const lat = state.lat, lng = state.lng;
-      const radius = state.zoom >= 15 ? 1800 : 3000;
-      const query = `[out:json][timeout:12];(way["waterway"~"ditch|drain|canal|stream|river"](around:${radius},${lat},${lng}););out body;>;out skel qt;`;
+      const radius = state.zoom >= 15.5 ? 1600 : 2500;
+      const query = `[out:json][timeout:10];(way["waterway"~"ditch|drain|canal|stream|river"](around:${radius},${lat},${lng}););out body;>;out skel qt;`;
 
       try {
-        const res = await fetch('https://overpass-api.de/api/interpreter', {
-          method: 'POST',
-          body: 'data=' + encodeURIComponent(query)
-        });
-        const data = await res.json();
+        const data = await fetchOverpassWithMirror(query);
+        scannedGridCells.add(cellKey);
         const nodes = new Map();
         (data.elements || []).forEach(el => {
           if (el.type === 'node') nodes.set(el.id, [el.lat, el.lon]);
@@ -1380,12 +1640,13 @@
             scannedOsmIds.add(wid);
             const wType = (el.tags && el.tags.waterway) || 'ditch';
             const wName = (el.tags && (el.tags['name:th'] || el.tags.name)) ||
-              (wType === 'canal' ? 'คลองซอย (OpenStreetMap)' : (wType === 'river' ? 'แม่น้ำ/ลำคลอง' : 'คูระบายน้ำระดับชุมชน'));
-            WATERWAYS.push({
+              (wType === 'canal' ? 'คลองในพื้นที่ (OpenStreetMap)' :
+              (wType === 'river' ? 'แม่น้ำ/ลำคลองหลัก' : 'คูน้ำ/รางระบายน้ำจริง'));
+            LIVE_WATERWAYS.push({
               id: wid,
               name: wName,
               kind: (wType === 'river') ? 'river' : (wType === 'canal' ? 'canal' : 'ditch'),
-              flowsTo: 'โครงข่ายระบายน้ำเชื่อมต่อในพื้นที่',
+              flowsTo: 'โครงข่ายลำน้ำเชื่อมต่อในพื้นที่ (พิกัดจริง OSM)',
               coords
             });
             added++;
@@ -1393,16 +1654,17 @@
         });
 
         renderAll();
-        if (added > 0) {
-          showToast(`ดึงแนวคูน้ำ/คลองจริงเพิ่ม ${added} สายในพื้นที่นี้แล้ว!`);
-        } else {
-          showToast('โหลดแนวคูน้ำในบริเวณนี้ครบแล้ว สามารถปักหมุดไล่สายน้ำได้ทันที');
+        if (manual) {
+          if (added > 0) showToast(`ดึงแนวคลอง/คูน้ำจริงเพิ่ม ${added} สาย (ตรงตามแผนที่จริง)`);
+          else showToast(`โหลดแนวคลองจริงบริเวณนี้ครบแล้ว (${LIVE_WATERWAYS.length} สาย)`);
         }
       } catch (e) {
-        showToast('เซิร์ฟเวอร์แผนที่เปิดกำลังหนาแน่น ใช้โครงข่ายคูน้ำในระบบได้ทันที');
+        if (manual) showToast('เซิร์ฟเวอร์แผนที่คลองกำลังหนาแน่น ลองกดดึงใหม่อีกครั้งในสักครู่ครับ');
       } finally {
         isScanningOsm = false;
-        btn.textContent = origText;
+        btn.textContent = LIVE_WATERWAYS.length > 0
+          ? `🌊 คลองจริง (${LIVE_WATERWAYS.length} สาย)`
+          : '🌊 ดึงคลอง/คูน้ำจริงบริเวณนี้';
       }
     }
 
@@ -1418,11 +1680,11 @@
     ];
 
     const SUSPECTS = [
-      { id: 'sus-bk1', name: 'ท่อรวมตลาดสดและชุมชนบางแคเหนือ', type: 'น้ำทิ้งชุมชน', lat: 13.7178, lng: 100.4062, risk: 'สูง (เหนือจุดพบเหตุ 580 ม.)', detail: 'รางระบายน้ำเปิดเชื่อมต่อจากโซนร้านอาหารและตลาดสดลงสู่คูน้ำซอยเพชรเกษม 47/1' },
-      { id: 'sus-bk2', name: 'โรงงานแปรรูปและซักฟอกขนาดเล็ก (DIW)', type: 'โรงงานอุตสาหกรรม', lat: 13.7205, lng: 100.4070, risk: 'ปานกลาง (เหนือจุดพบเหตุ 920 ม.)', detail: 'สถานประกอบการใกล้แนวคลองบางแค เฝ้าระวังคราบไขมันและน้ำทิ้งสีขุ่นช่วงหัวค่ำ' },
-      { id: 'sus-sk1', name: 'จุดรวมท่อระบายน้ำซอยสุขุมวิท 71', type: 'น้ำทิ้งชุมชน', lat: 13.7335, lng: 100.6005, risk: 'สูง (เหนือจุดพบเหตุ 1.1 กม.)', detail: 'จุดบรรจบน้ำทิ้งจากอาคารพาณิชย์และคอนโดหนาแน่นก่อนไหลลงคลองพระโขนง' },
+      { id: 'sus-bk1', name: 'จุดรวมท่อระบายน้ำโซนตลาดบางแค', type: 'น้ำทิ้งชุมชน', lat: 13.7131, lng: 100.4090, risk: 'สูง (ใกล้แนวคลองบางแค)', detail: 'รางระบายน้ำเปิดเชื่อมต่อจากโซนร้านอาหารและตลาดสดลงสู่คลองบางแค' },
+      { id: 'sus-bk2', name: 'สถานประกอบการแปรรูปใกล้คลองภาษีเจริญ (DIW)', type: 'โรงงานอุตสาหกรรม', lat: 13.7042, lng: 100.4132, risk: 'ปานกลาง (ใกล้จุดบรรจบคลอง)', detail: 'เฝ้าระวังคราบไขมันและน้ำทิ้งสีขุ่นช่วงหัวค่ำ' },
+      { id: 'sus-sk1', name: 'จุดรวมท่อระบายน้ำซอยสุขุมวิท 71', type: 'น้ำทิ้งชุมชน', lat: 13.7220, lng: 100.5975, risk: 'สูง (ใกล้คลองพระโขนง)', detail: 'จุดบรรจบน้ำทิ้งจากอาคารพาณิชย์และคอนโดหนาแน่นก่อนไหลลงคลองพระโขนง' },
       { id: 'sus-ss1', name: 'โรงงานฟอกย้อมและสิ่งทอ (DIW)', type: 'โรงงานอุตสาหกรรม', lat: 13.7740, lng: 100.6950, risk: 'สูง (เหนือจุดพบเหตุ 4.2 กม.)', detail: 'ตั้งอยู่ติดลำรางเชื่อมต่อคลองแสนแสบ ความเสี่ยงสูงด้านสีและสารเคมี' },
-      { id: 'sus-lp1', name: 'จุดระบายน้ำชุมชนริมคลองลาดพร้าว', type: 'น้ำทิ้งชุมชน', lat: 13.8120, lng: 100.5850, risk: 'ปานกลาง (เหนือจุดพบเหตุ 1.2 กม.)', detail: 'ท่อระบายน้ำซอยเชื่อมต่อคลองลาดพร้าว มีไขมันสะสมช่วงฝนตกหนัก' },
+      { id: 'sus-lp1', name: 'จุดระบายน้ำชุมชนริมคลองลาดพร้าว', type: 'น้ำทิ้งชุมชน', lat: 13.8120, lng: 100.5850, risk: 'ปานกลาง (ริมคลองลาดพร้าว)', detail: 'ท่อระบายน้ำซอยเชื่อมต่อคลองลาดพร้าว มีไขมันสะสมช่วงฝนตกหนัก' },
       { id: 'sus-tc1', name: 'กลุ่มฟาร์มปศุสัตว์ริมสาขาท่าจีน', type: 'ปศุสัตว์ / เกษตร', lat: 13.6850, lng: 100.2450, risk: 'สูง (เหนือจุดพบเหตุ 3.5 กม.)', detail: 'พื้นที่เลี้ยงสัตว์หนาแน่นริมคลองซอย เฝ้าระวังแอมโมเนียและค่า DO ต่ำ' },
       { id: 'sus-ch1', name: 'โรงงานแปรรูปเกษตรริมลำน้ำพอง', type: 'โรงงานอุตสาหกรรม', lat: 16.5650, lng: 102.7520, risk: 'สูง (เหนือจุดพบเหตุ 6.0 กม.)', detail: 'พื้นที่โรงงานขนาดใหญ่ริมลำน้ำสาขาก่อนไหลลงสู่แม่น้ำชี' }
     ];
@@ -1430,33 +1692,33 @@
     const DEFAULT_INCIDENTS = [
       {
         id: 'NS-2026-0912',
-        title: 'น้ำดำและกลิ่นเหม็นในคูน้ำข้างคอนโด ซอยเพชรเกษม 47/1',
+        title: 'น้ำดำและกลิ่นเหม็น บริเวณคลองบางแค (ใกล้ตลาดบางแค)',
         type: 'downstream',
-        lat: 13.7134, lng: 100.4094,
+        lat: 13.7115, lng: 100.4106,
         address: 'แขวงบางแค เขตบางแค กรุงเทพมหานคร',
         agency: 'สำนักงานเขตบางแค & สำนักการระบายน้ำ กทม.',
         symptoms: ['🖤 น้ำสีดำ/ขุ่น', '🤢 กลิ่นเหม็นรุนแรง', '🛢️ คราบน้ำมัน/ฟอง'],
-        desc: 'ลูกบ้านคอนโดพบคราบไขมันและน้ำสีดำไหลผ่านคูน้ำข้างอาคารตั้งแต่ช่วงเช้า ส่งกลิ่นเหม็นรบกวนและไหลลงคลองบางแค',
+        desc: 'ประชาชนและลูกบ้านใกล้เคียงพบคราบไขมันและน้ำสีดำในแนวคลองบางแค ส่งกลิ่นเหม็นรบกวนและไหลลงคลองภาษีเจริญ',
         time: 'วันนี้ 08:30 น.',
         statusStep: 3,
         confirmCount: 14,
         linkedSuspectIds: ['sus-bk1', 'sus-bk2'],
         timeline: [
-          { step: '1. รับแจ้งเหตุเข้าระบบ', time: '08:30 น.', actor: 'ลูกบ้านคอนโดบางแค', note: 'ปักหมุดพิกัดคูน้ำซอยเพชรเกษม 47/1 พร้อมภาพถ่าย' },
+          { step: '1. รับแจ้งเหตุเข้าระบบ', time: '08:30 น.', actor: 'ประชาชนย่านบางแค', note: 'ปักหมุดพิกัดริมคลองบางแคพร้อมภาพถ่าย' },
           { step: '2. ส่งต่อหน่วยงานพื้นที่', time: '08:32 น.', actor: 'ระบบอัตโนมัติ น้ำใสทั่วไทย', note: 'ส่งแจ้งเตือนไปยังฝ่ายรักษาความสะอาดฯ เขตบางแค' },
-          { step: '3. เจ้าหน้าที่ลงพื้นที่ตรวจ', time: '10:15 น.', actor: 'ทีมตรวจสิ่งแวดล้อม เขตบางแค', note: 'ตรวจพบคราบไขมันสะสมและไล่ตรวจบ่อดักไขมันเหนือน้ำขึ้นไป 580 ม.' },
+          { step: '3. เจ้าหน้าที่ลงพื้นที่ตรวจ', time: '10:15 น.', actor: 'ทีมตรวจสิ่งแวดล้อม เขตบางแค', note: 'ตรวจพบคราบไขมันสะสมและไล่ตรวจบ่อดักไขมันเหนือน้ำ' },
           { step: '4. ผลตรวจคุณภาพน้ำ & แก้ไข', time: 'รอดำเนินการ', actor: 'หน่วยงานรับผิดชอบ', note: 'นัดขุดลอกและสั่งปรับปรุงบ่อดักไขมันต้นทาง' }
         ]
       },
       {
         id: 'NS-2026-0905',
-        title: 'พบฟองขาวและกลิ่นฉุนในคูน้ำซอยสุขุมวิท 71',
+        title: 'พบฟองขาวและกลิ่นฉุน ริมคลองพระโขนง (ซอยสุขุมวิท 71)',
         type: 'upstream',
-        lat: 13.7248, lng: 100.5985,
+        lat: 13.7178, lng: 100.5968,
         address: 'แขวงพระโขนงเหนือ เขตวัฒนา กรุงเทพมหานคร',
         agency: 'สำนักงานเขตวัฒนา & สคพ.13',
         symptoms: ['🛢️ คราบน้ำมัน/ฟอง', '🤢 กลิ่นเหม็นรุนแรง'],
-        desc: 'พบน้ำเสียมีฟองขาวไหลออกจากท่อข้างซอยลงสู่คูระบายน้ำมุ่งหน้าคลองพระโขนง',
+        desc: 'พบน้ำเสียมีฟองขาวไหลออกจากท่อข้างซอยลงสู่คลองพระโขนง',
         time: 'วันนี้ 10:05 น.',
         statusStep: 2,
         confirmCount: 7,
@@ -1470,13 +1732,13 @@
       },
       {
         id: 'NS-2026-0898',
-        title: 'น้ำขุ่นดำบริเวณคูน้ำซอยลาดพร้าว-รัชดา 32',
+        title: 'น้ำขุ่นดำบริเวณคลองลาดพร้าว (ซอยรัชดา 32)',
         type: 'downstream',
         lat: 13.8020, lng: 100.5880,
         address: 'แขวงจันทรเกษม เขตจตุจักร กรุงเทพมหานคร',
         agency: 'สำนักงานเขตจตุจักร & สำนักการระบายน้ำ',
         symptoms: ['🖤 น้ำสีดำ/ขุ่น', '🤢 กลิ่นเหม็นรุนแรง'],
-        desc: 'น้ำในคูระบายน้ำก่อนไหลลงคลองลาดพร้าวเปลี่ยนเป็นสีดำคล้ำและมีกลิ่นเหม็นในช่วงน้ำนิ่ง',
+        desc: 'น้ำในแนวคลองลาดพร้าวเปลี่ยนเป็นสีดำคล้ำและมีกลิ่นเหม็นในช่วงน้ำนิ่ง',
         time: 'เมื่อวาน 17:45 น.',
         statusStep: 3,
         confirmCount: 9,
@@ -1492,7 +1754,7 @@
         id: 'NS-2026-0892',
         title: 'น้ำสีดำคล้ำและฟองลอย ท่าเรือคลองตัน (แสนแสบ)',
         type: 'downstream',
-        lat: 13.7520, lng: 100.6050,
+        lat: 13.7436, lng: 100.6010,
         address: 'แขวงสวนหลวง เขตสวนหลวง กรุงเทพมหานคร',
         agency: 'สำนักงานเขตสวนหลวง & สคพ.13',
         symptoms: ['🖤 น้ำสีดำ/ขุ่น', '🛢️ คราบน้ำมัน/ฟอง'],
@@ -1530,8 +1792,8 @@
       }
     ];
 
-    const STORE_INC_KEY = 'namsai_thailand_v6_incidents';
-    const STORE_FB_KEY = 'namsai_thailand_v6_feedbacks';
+    const STORE_INC_KEY = 'namsai_thailand_v7_incidents';
+    const STORE_FB_KEY = 'namsai_thailand_v7_feedbacks';
 
     let incidents = (() => {
       const raw = safeStorage.get(STORE_INC_KEY);
@@ -1547,9 +1809,9 @@
           id: 'FB-001',
           rating: 5,
           category: '✨ เสนอฟีเจอร์ใหม่',
-          message: 'แผนที่ดาวเทียมซูมเห็นคูน้ำข้างคอนโดชัดมากครับ อยากให้มีปุ่มแชร์ลิงก์จุดที่เกิดเหตุส่งเข้ากลุ่มไลน์นิติบุคคลได้ทันที',
-          contact: 'ลูกบ้านย่านบางแค',
-          lat: 13.7145, lng: 100.4090,
+          message: 'อยากให้กดจิ้มปักหมุดบนแผนที่ได้โดยตรง และอธิบายความหมายของเส้นสีฟ้าให้ชัดเจนขึ้น',
+          contact: 'ผู้ใช้งานในพื้นที่',
+          lat: 13.7115, lng: 100.4106,
           createdAt: 'วันนี้ 11:20 น.'
         }
       ];
@@ -1566,7 +1828,7 @@
     }
 
     // =========================================================================
-    // 2B. SUPABASE REAL-TIME CLOUD SYNC ADAPTER (ระยะที่ 2)
+    // 2B. SUPABASE REAL-TIME CLOUD SYNC ADAPTER
     // =========================================================================
     function isSupabaseConfigured() {
       return Boolean(appConfig.supabaseUrl && appConfig.supabaseAnonKey && appConfig.supabaseUrl.startsWith('http'));
@@ -1635,8 +1897,8 @@
               category: f.category || '✨ เสนอฟีเจอร์ใหม่',
               message: f.message || '',
               contact: f.contact || 'ผู้ใช้งาน',
-              lat: f.lat || 13.7145,
-              lng: f.lng || 100.4090,
+              lat: f.lat || 13.7115,
+              lng: f.lng || 100.4106,
               createdAt: f.created_at ? new Date(f.created_at).toLocaleString('th-TH') : 'ล่าสุด'
             }));
             saveFeedbacks();
@@ -1706,9 +1968,9 @@
     // 3. TRUE WEB MERCATOR (EPSG:3857) FULL-SCREEN SLIPPY-TILE ENGINE
     // =========================================================================
     const state = {
-      lat: 13.7145,
-      lng: 100.4090,
-      zoom: 16.5,
+      lat: 13.7115,
+      lng: 100.4106,
+      zoom: 16.0,
       minZoom: 5.5,
       maxZoom: 21.0,
       mapStyle: 'hybrid',
@@ -1716,13 +1978,16 @@
       layers: { rivers: true, incidents: true, suspects: true, stations: true },
       activeTrace: null,
       pinDropMode: false,
+      tappedPin: null,     // { lat, lng, address, agency } -> Directly tapped by user!
       reportType: 'downstream',
       reportPhoto: null,
       reportAddr: 'แขวงบางแค เขตบางแค กรุงเทพมหานคร',
       reportAgency: 'สำนักงานเขตบางแค & สคพ.13',
       fbRating: 5,
       fbCategory: '✨ เสนอฟีเจอร์ใหม่',
-      officerUnlocked: false
+      officerUnlocked: false,
+      userLocation: null,
+      geoWatchId: null
     };
 
     const stage = document.getElementById('map-stage');
@@ -1886,18 +2151,28 @@
         drawTileLayer('esri_sat', 19, 1);
       } else {
         drawTileLayer('esri_sat', 19, 1);
-        drawTileLayer('esri_roads', 19, 0.72);
+        drawTileLayer('esri_roads', 19, 0.52);
         drawTileLayer('esri_labels', 19, 0.95);
       }
     }
 
     // =========================================================================
-    // 4. SNAP-TO-WATERWAY & ULTRA-THIN HAIRLINE VECTOR + PARTICLE ANIMATION
+    // 4. SNAP-TO-REAL-WATERWAY & ULTRA-THIN VECTOR ENGINE
     // =========================================================================
-    function snapToNearestWaterway(lat, lng) {
+    function getActiveWaterwaysForZoom() {
+      // At neighborhood/house zoom (>= 12.2), ONLY draw accurate real OSM waterways!
+      // Simplified national rivers only appear when zoomed out to province/country level.
+      if (state.zoom >= 12.2) {
+        return LIVE_WATERWAYS;
+      }
+      return NATIONAL_RIVERS;
+    }
+
+    function snapToNearestWaterway(lat, lng, maxSnapMeters = 450) {
+      const pool = LIVE_WATERWAYS.length > 0 ? LIVE_WATERWAYS : NATIONAL_RIVERS;
       let best = { dist: Infinity, waterway: null, segIdx: 0, snap: [lat, lng] };
 
-      for (const w of WATERWAYS) {
+      for (const w of pool) {
         const pts = w.coords;
         for (let i = 0; i < pts.length - 1; i++) {
           const [aLat, aLng] = pts[i];
@@ -1916,7 +2191,7 @@
         }
       }
 
-      if (!best.waterway) return null;
+      if (!best.waterway || best.dist > maxSnapMeters) return null;
 
       const pts = best.waterway.coords;
       const upstream = pts.slice(0, best.segIdx + 1).concat([best.snap]);
@@ -2007,13 +2282,13 @@
       vCtx.clearRect(0, 0, viewW, viewH);
 
       const thin = state.ultraThin;
-      const baseAlpha = thin ? 0.68 : 0.92;
+      const baseAlpha = thin ? 0.65 : 0.90;
 
       if (state.layers.rivers) {
-        WATERWAYS.forEach(w => {
-          if (w.kind === 'ditch' && state.zoom < 12.2) return;
+        const list = getActiveWaterwaysForZoom();
+        list.forEach(w => {
           const color = w.kind === 'ditch' ? '#2dd4bf' : (w.kind === 'canal' ? '#38bdf8' : '#0ea5e9');
-          const lw = w.kind === 'ditch' ? (thin ? 1.15 : 2.1) : (w.kind === 'canal' ? (thin ? 1.55 : 2.6) : (thin ? 1.85 : 3.2));
+          const lw = w.kind === 'ditch' ? (thin ? 1.25 : 2.1) : (w.kind === 'canal' ? (thin ? 1.65 : 2.6) : (thin ? 1.95 : 3.2));
           const dash = w.kind === 'ditch' ? [5, 4] : null;
           drawPolyline(w.coords, color, lw, dash, baseAlpha);
         });
@@ -2021,24 +2296,76 @@
 
       if (state.activeTrace) {
         const tr = state.activeTrace;
-        if (tr.snapGapMeters > 8 && tr.snapGapMeters < 2500) {
+        if (tr.snapGapMeters > 8 && tr.snapGapMeters < 450) {
           drawPolyline(tr.connector, '#fde047', 1.4, [3, 3], 0.9);
         }
-        drawPolyline(tr.upstream, '#2563eb', thin ? 2.4 : 3.6, null, 0.95);
+        drawPolyline(tr.upstream, '#2563eb', thin ? 2.6 : 3.8, null, 0.96);
         drawFlowParticles(tr.upstream, '#93c5fd', 0.45, true);
 
-        drawPolyline(tr.downstream, '#f43f5e', thin ? 2.4 : 3.6, [6, 5], 0.95);
+        drawPolyline(tr.downstream, '#f43f5e', thin ? 2.6 : 3.8, [6, 5], 0.96);
         drawFlowParticles(tr.downstream, '#fecdd3', 0.75, false);
       }
     }
 
     // =========================================================================
-    // 5. COLLISION-FREE SMART LABELS & MARKERS
+    // 5. COLLISION-FREE SMART LABELS, MARKERS, USER GPS DOT & TAPPED PIN
     // =========================================================================
+    function updateGpsButtonState() {
+      const btn = document.getElementById('btn-locate');
+      if (!btn) return;
+      if (state.userLocation) {
+        const dist = haversineMeters(state.lat, state.lng, state.userLocation.lat, state.userLocation.lng);
+        btn.classList.toggle('locked', dist < 35);
+      } else {
+        btn.classList.remove('locked');
+      }
+    }
+
     function renderMarkers() {
       markerLayer.innerHTML = '';
       const placedBoxes = [];
       const pad = 4;
+
+      // 0. Live User GPS Blue Dot
+      if (state.userLocation) {
+        const u = latLngToScreen(state.userLocation.lat, state.userLocation.lng);
+        if (u.x >= -40 && u.x <= viewW + 40 && u.y >= -40 && u.y <= viewH + 40) {
+          const wrap = document.createElement('div');
+          wrap.className = 'user-loc-wrap';
+          wrap.style.left = u.x + 'px';
+          wrap.style.top = u.y + 'px';
+          wrap.innerHTML = `
+            <div class="user-loc-core">
+              <div class="user-loc-halo"></div>
+              <div class="user-loc-dot"></div>
+            </div>
+            <div class="user-loc-tag">คุณอยู่ที่นี่</div>
+          `;
+          markerLayer.appendChild(wrap);
+          placedBoxes.push({ x1: u.x - 32, y1: u.y - 16, x2: u.x + 32, y2: u.y + 30 });
+        }
+      }
+
+      // 0B. User Tapped Dropped Pin Marker
+      if (state.tappedPin && !state.pinDropMode) {
+        const tp = latLngToScreen(state.tappedPin.lat, state.tappedPin.lng);
+        if (tp.x >= -40 && tp.x <= viewW + 40 && tp.y >= -40 && tp.y <= viewH + 40) {
+          const el = document.createElement('div');
+          el.className = 'dropped-pin-wrap';
+          el.style.left = tp.x + 'px';
+          el.style.top = tp.y + 'px';
+          el.innerHTML = `
+            <svg width="34" height="40" viewBox="0 0 38 44" fill="none">
+              <path d="M19 0C8.5 0 0 8.5 0 19C0 32.5 19 44 19 44C19 44 38 32.5 38 19C38 8.5 29.5 0 19 0Z" fill="#7c3aed"/>
+              <circle cx="19" cy="18" r="7" fill="white"/>
+            </svg>
+            <div class="dropped-pin-shadow"></div>
+          `;
+          el.onclick = (e) => { e.stopPropagation(); openTappedPinSheet(); };
+          markerLayer.appendChild(el);
+          placedBoxes.push({ x1: tp.x - 24, y1: tp.y - 44, x2: tp.x + 24, y2: tp.y + 8 });
+        }
+      }
 
       function tryPlaceLabel(sx, sy, text, cls, onClick, yOffset = -18) {
         if (sx < -60 || sx > viewW + 60 || sy < -40 || sy > viewH + 40) return;
@@ -2117,9 +2444,9 @@
         });
       }
 
-      if (state.layers.rivers && !hideSecondaryLabels && state.zoom >= 13.5) {
-        WATERWAYS.forEach(w => {
-          if (w.kind === 'river' && state.zoom > 15) return;
+      if (state.layers.rivers && !hideSecondaryLabels && state.zoom >= 14.0) {
+        LIVE_WATERWAYS.forEach(w => {
+          if (!w.name || w.name.includes('OpenStreetMap') || w.name.includes('คูน้ำ/รางระบายน้ำจริง')) return;
           const mid = w.coords[Math.floor(w.coords.length / 2)];
           const s = latLngToScreen(mid[0], mid[1]);
           tryPlaceLabel(s.x, s.y, '🌊 ' + w.name, 'lbl-riv', () => openWaterwaySheet(w), -6);
@@ -2146,6 +2473,7 @@
       renderVectors();
       renderMarkers();
       updateScaleHUD();
+      updateGpsButtonState();
     }
 
     function animLoop() {
@@ -2156,13 +2484,14 @@
     requestAnimationFrame(animLoop);
 
     // =========================================================================
-    // 6. SMOOTH PAN, 2-FINGER PINCH ZOOM, DOUBLE-TAP & WHEEL ZOOM
+    // 6. SMOOTH PAN, PINCH ZOOM, DOUBLE-TAP & TAP-TO-DROP-PIN ANYWHERE ON MAP
     // =========================================================================
     let isDragging = false;
     let dragStart = null;
     let activePointers = new Map();
     let pinchStart = null;
     let lastTapTime = 0;
+    let singleTapTimer = null;
 
     function clampLat(lat) { return Math.max(5.2, Math.min(20.8, lat)); }
     function clampLng(lng) { return Math.max(96.5, Math.min(106.2, lng)); }
@@ -2178,17 +2507,145 @@
       state.lat = clampLat(nc.lat);
       state.lng = clampLng(nc.lng);
       renderAll();
+      scheduleAutoWaterwayScan();
       if (state.pinDropMode) debouncePinGeocode();
     }
 
+    function handleSingleTapOnMap(sx, sy) {
+      toggleLayersPopover(false);
+      toggleLegendCard(false);
+      closeSearch();
+
+      const tapped = screenToLatLng(sx, sy);
+      const lat = clampLat(tapped.lat);
+      const lng = clampLng(tapped.lng);
+
+      // If user is already inside Report Mode, tapping moves the report pin straight there!
+      if (state.pinDropMode) {
+        flyTo(lat, lng, state.zoom, 300);
+        showToast('ย้ายหมุดไปยังจุดที่คุณแตะแล้ว');
+        return;
+      }
+
+      // Drop a purple pin right where the user tapped!
+      dropUserPinAt(lat, lng);
+    }
+
+    function dropUserPinAt(lat, lng) {
+      state.tappedPin = {
+        lat,
+        lng,
+        address: `พิกัด ${lat.toFixed(5)}, ${lng.toFixed(5)} (กำลังระบุที่อยู่...)`,
+        agency: 'อปท./สำนักงานเขต และ สคพ. ในพื้นที่'
+      };
+      renderMarkers();
+      openTappedPinSheet();
+      reverseGeocodeTappedPin(lat, lng);
+    }
+
+    async function reverseGeocodeTappedPin(lat, lng) {
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&accept-language=th`);
+        const data = await res.json();
+        if (!state.tappedPin || Math.abs(state.tappedPin.lat - lat) > 0.0001) return;
+        const a = data.address || {};
+        const road = a.road || a.pedestrian || '';
+        const sub = a.suburb || a.quarter || a.village || a.town || '';
+        const dist = a.city_district || a.district || a.county || '';
+        const prov = a.province || a.state || a.city || 'ประเทศไทย';
+        const addr = [road, sub, dist, prov].filter(Boolean).join(' ').trim() || `พิกัด ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+        state.tappedPin.address = addr;
+        state.tappedPin.agency = `อปท./สำนักงานเขต (${dist || prov}) & สคพ. ในพื้นที่`;
+        const subEl = document.getElementById('sh-sub');
+        if (subEl && document.getElementById('bottom-sheet').classList.contains('open')) {
+          subEl.textContent = `${addr} (${lat.toFixed(5)}, ${lng.toFixed(5)})`;
+        }
+      } catch (e) {}
+    }
+
+    function openTappedPinSheet() {
+      const pin = state.tappedPin;
+      if (!pin) return;
+      const nearTrace = snapToNearestWaterway(pin.lat, pin.lng, 450);
+      const gmapsSV = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${pin.lat},${pin.lng}`;
+
+      const bodyHtml = `
+        <button class="action-btn action-rose" style="width:100%; padding:11px; font-size:13px;" onclick="reportFromTappedPin()">
+          🚨 แจ้งจุดน้ำเสียตรงหมุดนี้
+        </button>
+
+        <div class="btn-row-3">
+          <button class="action-btn action-sky" onclick="traceFromTappedPin()">🌊 ไล่สายน้ำ</button>
+          <button class="action-btn action-dark" onclick="shareTappedPin()">🔗 แชร์พิกัด</button>
+          <a href="${gmapsSV}" target="_blank" rel="noopener" class="action-btn action-emerald">👁️ 360°</a>
+        </div>
+
+        <div class="info-card" style="font-size:11.5px; color:#334155; line-height:1.5;">
+          ${nearTrace
+            ? `🌊 <strong>คลอง/คูน้ำใกล้สุด:</strong> ${escapeHtml(nearTrace.waterway.name)} (ห่าง ${formatDist(nearTrace.snapGapMeters)})`
+            : `💡 ยังไม่พบเส้นคลองในระยะ 450 ม. — กดปุ่ม <strong>"🌊 ดึงคลอง/คูน้ำจริงบริเวณนี้"</strong> ด้านบน หรือกดแจ้งเหตุตรงจุดนี้ได้เลย`}
+        </div>
+      `;
+
+      openBottomSheet(
+        '📌 หมุดที่คุณจิ้มเลือกบนแผนที่',
+        'badge-purple',
+        'ปักหมุดตำแหน่งที่ต้องการแล้ว',
+        `${pin.address}`,
+        bodyHtml,
+        false
+      );
+    }
+
+    function reportFromTappedPin() {
+      if (!state.tappedPin) return;
+      const { lat, lng, address, agency } = state.tappedPin;
+      state.tappedPin = null;
+      closeBottomSheet();
+      state.reportAddr = address;
+      state.reportAgency = agency;
+      flyTo(lat, lng, Math.max(state.zoom, 17), 320);
+      startPinDropReport(true);
+    }
+
+    function traceFromTappedPin() {
+      if (!state.tappedPin) return;
+      const { lat, lng } = state.tappedPin;
+      const tr = snapToNearestWaterway(lat, lng, 600);
+      if (!tr) {
+        showToast('กำลังดึงแนวคลองจริงรอบจุดนี้ให้ครับ ลองกดไล่สายน้ำอีกครั้ง');
+        scanLiveMicroWaterways(true);
+        return;
+      }
+      state.activeTrace = tr;
+      document.getElementById('clear-trace-btn').classList.add('show');
+      renderAll();
+      showToast(`ไล่สายน้ำบนแนว ${tr.waterway.name}: น้ำเงิน=ต้นน้ำ / แดง=ปลายน้ำ`);
+    }
+
+    function shareTappedPin() {
+      if (!state.tappedPin) return;
+      const { lat, lng, address } = state.tappedPin;
+      const baseUrl = window.location.origin + window.location.pathname;
+      const url = `${baseUrl}?lat=${lat.toFixed(5)}&lng=${lng.toFixed(5)}`;
+      const text = `📍 ปักหมุดพิกัดบนแผนที่น้ำใสทั่วไทย: ${address}`;
+      if (navigator.share) {
+        navigator.share({ title: 'น้ำใสทั่วไทย', text, url }).catch(() => {});
+      } else if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(`${text}\n${url}`).then(() => showToast('คัดลอกลิงก์พิกัดจุดนี้แล้ว!'));
+      }
+    }
+
     stage.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('.map-pin') || e.target.closest('.smart-label')) return;
+      if (e.target.closest('.map-pin') || e.target.closest('.smart-label') || e.target.closest('.dropped-pin-wrap')) return;
       stage.setPointerCapture(e.pointerId);
       activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
       if (activePointers.size === 1) {
         const now = Date.now();
-        if (now - lastTapTime < 280) {
+        if (now - lastTapTime < 260) {
+          clearTimeout(singleTapTimer);
+          singleTapTimer = null;
           zoomAroundScreenPoint(state.zoom + 1.2, e.clientX, e.clientY);
           lastTapTime = 0;
           return;
@@ -2198,6 +2655,8 @@
         const cW = latLngToWorld(state.lat, state.lng, state.zoom);
         dragStart = { x: e.clientX, y: e.clientY, cx: cW.x, cy: cW.y, moved: false };
       } else if (activePointers.size === 2) {
+        clearTimeout(singleTapTimer);
+        singleTapTimer = null;
         isDragging = false;
         const pts = Array.from(activePointers.values());
         const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
@@ -2227,22 +2686,39 @@
       } else if (isDragging && dragStart) {
         const dx = e.clientX - dragStart.x;
         const dy = e.clientY - dragStart.y;
-        if (Math.abs(dx) > 3 || Math.abs(dy) > 3) dragStart.moved = true;
-        const nc = worldToLatLng(dragStart.cx - dx, dragStart.cy - dy, state.zoom);
-        state.lat = clampLat(nc.lat);
-        state.lng = clampLng(nc.lng);
-        renderAll();
+        if (Math.abs(dx) > 6 || Math.abs(dy) > 6) {
+          dragStart.moved = true;
+          clearTimeout(singleTapTimer);
+        }
+        if (dragStart.moved) {
+          const nc = worldToLatLng(dragStart.cx - dx, dragStart.cy - dy, state.zoom);
+          state.lat = clampLat(nc.lat);
+          state.lng = clampLng(nc.lng);
+          renderAll();
+        }
       }
     });
 
     function endPointer(e) {
       const wasMoved = dragStart && dragStart.moved;
+      const tapX = dragStart ? dragStart.x : e.clientX;
+      const tapY = dragStart ? dragStart.y : e.clientY;
+      const wasSinglePointer = activePointers.size === 1 && !pinchStart;
+
       activePointers.delete(e.pointerId);
       if (activePointers.size < 2) pinchStart = null;
       if (activePointers.size === 0) {
         isDragging = false;
         dragStart = null;
-        if (wasMoved && state.pinDropMode) debouncePinGeocode();
+        if (wasMoved) {
+          scheduleAutoWaterwayScan();
+          if (state.pinDropMode) debouncePinGeocode();
+        } else if (wasSinglePointer && e.type === 'pointerup') {
+          clearTimeout(singleTapTimer);
+          singleTapTimer = setTimeout(() => {
+            handleSingleTapOnMap(tapX, tapY);
+          }, 235);
+        }
       }
     }
     stage.addEventListener('pointerup', endPointer);
@@ -2267,7 +2743,11 @@
         state.zoom = clampZoom(startZ + (targetZoom - startZ) * ease);
         renderAll();
         if (p < 1) flyAnimId = requestAnimationFrame(step);
-        else { flyAnimId = null; if (state.pinDropMode) debouncePinGeocode(); }
+        else {
+          flyAnimId = null;
+          scheduleAutoWaterwayScan();
+          if (state.pinDropMode) debouncePinGeocode();
+        }
       }
       flyAnimId = requestAnimationFrame(step);
     }
@@ -2277,7 +2757,7 @@
     }
 
     // =========================================================================
-    // 7. QUICK ZONES, MAP STYLE, SEARCH & GPS
+    // 7. QUICK ZONES, MAP STYLE, SEARCH & LIVE GPS POSITIONING
     // =========================================================================
     function setActiveChip(btn) {
       document.querySelectorAll('#quick-chips .chip:not(.scan-chip)').forEach(c => c.classList.remove('active'));
@@ -2288,7 +2768,7 @@
       setActiveChip(btn);
       closeBottomSheet();
       const zones = {
-        bangkae: [13.7145, 100.4090, 16.5],
+        bangkae: [13.7115, 100.4106, 16.0],
         sukhumvit: [13.7265, 100.5995, 15.2],
         latphrao: [13.8050, 100.5860, 15.2],
         thailand: [13.6, 100.8, 6.2]
@@ -2309,6 +2789,24 @@
       const open = typeof force === 'boolean' ? force : !pop.classList.contains('open');
       pop.classList.toggle('open', open);
       document.getElementById('btn-layers').classList.toggle('active', open);
+      if (open) toggleLegendCard(false);
+    }
+
+    function startLiveGpsWatch() {
+      if (!navigator.geolocation || state.geoWatchId !== null) return;
+      state.geoWatchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          state.userLocation = {
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+            accuracy: pos.coords.accuracy
+          };
+          renderMarkers();
+          updateGpsButtonState();
+        },
+        () => {},
+        { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
+      );
     }
 
     function locateUser(forReport = false) {
@@ -2316,15 +2814,26 @@
         showToast('เบราว์เซอร์ไม่รองรับการดึงพิกัด GPS');
         return;
       }
-      showToast('กำลังดึงพิกัด GPS ปัจจุบัน...');
+      const gpsBtn = document.getElementById('btn-locate');
+      if (gpsBtn) gpsBtn.classList.add('locating');
+      showToast('กำลังระบุตำแหน่งปัจจุบันของคุณ...');
+
       navigator.geolocation.getCurrentPosition(
         (pos) => {
-          flyTo(pos.coords.latitude, pos.coords.longitude, 17.5);
-          showToast('ย้ายแผนที่ไปยังตำแหน่งของคุณแล้ว');
+          if (gpsBtn) gpsBtn.classList.remove('locating');
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          state.userLocation = { lat, lng, accuracy: pos.coords.accuracy };
+          startLiveGpsWatch();
+          flyTo(lat, lng, Math.max(state.zoom, 17.0));
+          showToast('อัปเดตตำแหน่งของคุณแล้ว (จุดสีน้ำเงิน)');
           if (forReport) debouncePinGeocode();
         },
-        () => showToast('ไม่สามารถเข้าถึง GPS ได้ กรุณาอนุญาตสิทธิ์ตำแหน่งบนมือถือ'),
-        { enableHighAccuracy: true, timeout: 8000 }
+        () => {
+          if (gpsBtn) gpsBtn.classList.remove('locating');
+          showToast('เข้าถึง GPS ไม่ได้ กรุณาอนุญาตตำแหน่ง หรือเปิดผ่าน Safari/Chrome');
+        },
+        { enableHighAccuracy: true, timeout: 9000 }
       );
     }
 
@@ -2339,10 +2848,10 @@
           <span>🚨 <strong>${escapeHtml(i.title)}</strong></span><span style="color:#e11d48;font-weight:600;">ไล่สายน้ำ</span>
         </button>`;
       });
-      WATERWAYS.filter(w => w.name.toLowerCase().includes(term)).slice(0, 3).forEach(w => {
+      LIVE_WATERWAYS.concat(NATIONAL_RIVERS).filter(w => w.name.toLowerCase().includes(term)).slice(0, 3).forEach(w => {
         const m = w.coords[Math.floor(w.coords.length / 2)];
         html += `<button class="search-item" onclick="flyTo(${m[0]},${m[1]},${w.kind==='ditch'?16.5:13}); closeSearch();">
-          <span>🌊 <strong>${escapeHtml(w.name)}</strong></span><span style="color:#0284c7;">ดูคูน้ำ</span>
+          <span>🌊 <strong>${escapeHtml(w.name)}</strong></span><span style="color:#0284c7;">ดูแนวคลอง</span>
         </button>`;
       });
       STATIONS.filter(s => s.name.toLowerCase().includes(term) || s.province.toLowerCase().includes(term)).slice(0, 2).forEach(s => {
@@ -2387,10 +2896,11 @@
     }
 
     // =========================================================================
-    // 8. BOTTOM SHEETS: DEEP-LINK SHARE (ระยะที่ 1) + CROWD VERIFY & OFFICER PIN (ระยะที่ 2)
+    // 8. BOTTOM SHEETS
     // =========================================================================
     function openBottomSheet(badgeText, badgeClass, title, sub, bodyHtml, expand = false) {
       toggleLayersPopover(false);
+      toggleLegendCard(false);
       document.getElementById('sh-badge').textContent = badgeText;
       document.getElementById('sh-badge').className = 'badge ' + badgeClass;
       document.getElementById('sh-title').textContent = title;
@@ -2407,6 +2917,10 @@
 
     function closeBottomSheet() {
       document.getElementById('bottom-sheet').classList.remove('open', 'expanded');
+      if (state.tappedPin) {
+        state.tappedPin = null;
+        renderMarkers();
+      }
     }
 
     function clearTrace() {
@@ -2455,12 +2969,16 @@
     }
 
     function selectIncident(inc) {
-      const trace = snapToNearestWaterway(inc.lat, inc.lng);
+      state.tappedPin = null;
+      const trace = snapToNearestWaterway(inc.lat, inc.lng, 550);
       if (trace) {
         trace.incidentId = inc.id;
         trace.linkedSuspectIds = inc.linkedSuspectIds || [];
         state.activeTrace = trace;
         document.getElementById('clear-trace-btn').classList.add('show');
+      } else {
+        state.activeTrace = null;
+        document.getElementById('clear-trace-btn').classList.remove('show');
       }
       flyTo(inc.lat - 0.0012, inc.lng, Math.max(state.zoom, 16));
 
@@ -2487,13 +3005,18 @@
 
         ${trace ? `
           <div class="info-card" style="background:#eff6ff; border-color:#bfdbfe;">
-            <div style="font-weight:700; color:#1e40af; margin-bottom:4px;">🌊 ไล่สายน้ำเลาะแนวคูน้ำจริง: ${escapeHtml(trace.waterway.name)}</div>
+            <div style="font-weight:700; color:#1e40af; margin-bottom:4px;">🌊 ไล่สายน้ำเลาะแนวคลองจริง: ${escapeHtml(trace.waterway.name)}</div>
             <div style="font-size:11.5px; color:#1e3a8a; line-height:1.5;">
-              ⬆️ <strong>ต้นน้ำ (สีน้ำเงิน):</strong> ระยะสืบย้อน ${formatDist(trace.upDist)}<br>
-              ⬇️ <strong>ปลายน้ำ (สีแดง):</strong> ไหลต่อไปยัง ${escapeHtml(trace.waterway.flowsTo)} (${formatDist(trace.downDist)})
+              ⬆️ <strong>ต้นน้ำ (เส้นสีน้ำเงินเข้ม):</strong> ระยะสืบย้อน ${formatDist(trace.upDist)}<br>
+              ⬇️ <strong>ปลายน้ำ (เส้นสีแดงประ):</strong> ทิศทางน้ำไหลต่อไป (${formatDist(trace.downDist)})
             </div>
           </div>
-        ` : ''}
+        ` : `
+          <div class="info-card" style="background:#f0f9ff; border-color:#bae6fd; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <span style="font-size:11.5px; color:#0369a1;">กดโหลดแนวคลองจริงบริเวณนี้เพื่อวาดเส้นไล่สายน้ำต้น-ปลาย</span>
+            <button onclick="scanLiveMicroWaterways(true)" class="action-btn action-sky" style="padding:5px 9px; flex-shrink:0;">🌊 โหลดแนวคลอง</button>
+          </div>
+        `}
 
         ${inc.imageUrl ? `<img src="${inc.imageUrl}" style="width:100%; height:145px; object-fit:cover; border-radius:12px; border:1px solid #e2e8f0;" />` : ''}
 
@@ -2649,28 +3172,33 @@
     function openWaterwaySheet(w) {
       const html = `
         <div class="info-card" style="line-height:1.6;">
-          <div><strong>ประเภทลำน้ำ:</strong> ${w.kind === 'ditch' ? 'คูน้ำ / ลำรางระบายน้ำระดับชุมชน' : (w.kind === 'canal' ? 'คลองสาขา' : 'แม่น้ำสายหลัก')}</div>
-          <div>⬇️ <strong>ทิศทางการไหลลงสู่:</strong> ${escapeHtml(w.flowsTo)}</div>
+          <div><strong>ประเภทลำน้ำ:</strong> ${w.kind === 'ditch' ? 'คูน้ำ / ลำรางระบายน้ำจริง (OpenStreetMap)' : (w.kind === 'canal' ? 'คลองจริงในพื้นที่' : 'แม่น้ำสายหลัก')}</div>
+          <div>ℹ️ <strong>คำอธิบาย:</strong> เส้นสีฟ้าคือแนวคลอง/คูน้ำจริง ไม่ใช่เส้นทางน้ำเสีย</div>
         </div>
         <button class="action-btn action-rose" style="width:100%;" onclick="closeBottomSheet(); startPinDropReport();">📍 แจ้งพบจุดน้ำเสียบนแนวลำน้ำนี้</button>
       `;
-      openBottomSheet('🌊 โครงข่ายเส้นทางน้ำ', 'badge-blue', w.name, 'แตะปุ่มด้านล่างเพื่อแจ้งเหตุหรือดูเส้นทางไหล', html, false);
+      openBottomSheet('🌊 แนวคลอง / คูน้ำจริง', 'badge-blue', w.name, 'จิ้มปักหมุดจุดใดก็ได้บนคลองนี้เพื่อแจ้งเหตุ', html, false);
     }
 
     // =========================================================================
-    // 9. 1-TAP PIN-DROP REPORTING WITH CLIENT IMAGE COMPRESSION
+    // 9. 1-TAP PIN-DROP REPORTING (SUPPORTS BOTH TAP-TO-PIN & DRAG-TO-PIN)
     // =========================================================================
-    function startPinDropReport() {
+    function startPinDropReport(keepAddr = false) {
       closeBottomSheet();
       closeFeedbackSheet();
       toggleLayersPopover(false);
+      toggleLegendCard(false);
       state.pinDropMode = true;
       state.reportPhoto = null;
       document.getElementById('rp-photo-status').style.display = 'none';
       document.getElementById('report-fab').style.display = 'none';
       document.getElementById('pin-drop-crosshair').classList.add('active');
       document.getElementById('report-sheet').classList.add('open');
-      debouncePinGeocode();
+      if (keepAddr && state.reportAddr) {
+        document.getElementById('rp-addr').textContent = `📍 ${state.reportAddr}`;
+      } else {
+        debouncePinGeocode();
+      }
     }
 
     function cancelPinDropReport() {
@@ -2781,12 +3309,13 @@
     }
 
     // =========================================================================
-    // 10. USER FEEDBACK & SUGGESTIONS BOX (ช่องคำแนะนำเพิ่มเติมสำหรับผู้ใช้งาน)
+    // 10. USER FEEDBACK & SUGGESTIONS BOX
     // =========================================================================
     function openFeedbackSheet() {
       closeBottomSheet();
       if (state.pinDropMode) cancelPinDropReport();
       toggleLayersPopover(false);
+      toggleLegendCard(false);
       document.getElementById('fb-coord-preview').textContent = `${state.lat.toFixed(4)}, ${state.lng.toFixed(4)}`;
       document.getElementById('feedback-sheet').classList.add('open');
     }
@@ -2839,7 +3368,7 @@
     }
 
     // =========================================================================
-    // 11. OWNER BACKEND MODAL (OVERVIEW, FEEDBACK INBOX, SUPABASE & ANALYTICS SETUP)
+    // 11. OWNER BACKEND MODAL
     // =========================================================================
     let activeDashTab = 'overview';
 
@@ -2852,6 +3381,7 @@
 
     function openDashboardModal(tab = 'overview') {
       toggleLayersPopover(false);
+      toggleLegendCard(false);
       updateCounters();
       switchDashTab(tab);
       document.getElementById('dashboard-modal').classList.add('open');
@@ -2969,14 +3499,14 @@ create policy "public_all_feedback" on user_feedback for all using (true) with c
 
         body.innerHTML = `
           <div class="info-card" style="background:#f0f9ff; border-color:#bae6fd;">
-            <div style="font-weight:700; color:#0369a1; margin-bottom:4px;">1. เชื่อมสถิติผู้เข้าชม (ระยะที่ 1)</div>
+            <div style="font-weight:700; color:#0369a1; margin-bottom:4px;">1. เชื่อมสถิติผู้เข้าชม</div>
             <div style="font-size:11px; color:#334155; margin-bottom:6px;">ใส่รหัสฟรีจาก Microsoft Clarity หรือ Google Analytics 4 เพื่อดูจำนวนคนเข้าเว็บและ Heatmap</div>
             <input id="cfg-clarity" class="text-field" placeholder="Microsoft Clarity Project ID (เช่น q8x9abc123)" value="${escapeHtml(appConfig.clarityProjectId)}" />
             <input id="cfg-ga" class="text-field" style="margin-bottom:0;" placeholder="Google Analytics 4 ID (เช่น G-XXXXXXXXXX)" value="${escapeHtml(appConfig.gaMeasurementId)}" />
           </div>
 
           <div class="info-card" style="background:#ecfdf5; border-color:#a7f3d0;">
-            <div style="font-weight:700; color:#065f46; margin-bottom:4px;">2. เชื่อมฐานข้อมูลกลาง Supabase &amp; รหัสเจ้าหน้าที่ (ระยะที่ 2)</div>
+            <div style="font-weight:700; color:#065f46; margin-bottom:4px;">2. เชื่อมฐานข้อมูลกลาง Supabase &amp; รหัสเจ้าหน้าที่</div>
             <div style="font-size:11px; color:#334155; margin-bottom:6px;">เมื่อใส่ URL และ Anon Key แล้ว ทุกคนที่เปิดเว็บจะเห็นจุดแจ้งเหตุและคำแนะนำซิงก์ตรงกันทันที</div>
             <input id="cfg-sb-url" class="text-field" placeholder="Supabase Project URL (https://xxxx.supabase.co)" value="${escapeHtml(appConfig.supabaseUrl)}" />
             <input id="cfg-sb-key" class="text-field" placeholder="Supabase Anon Public Key (eyJhbGci...)" value="${escapeHtml(appConfig.supabaseAnonKey)}" />
@@ -3076,20 +3606,32 @@ create policy "public_all_feedback" on user_feedback for all using (true) with c
     }
 
     // =========================================================================
-    // 12. BOOT & DEEP-LINK HANDLER
+    // 12. BOOT, AUTO-LOAD REAL WATERWAYS & DEEP-LINK HANDLER
     // =========================================================================
+    if (safeStorage.get('namsai_hint_dismissed_v7') === '1') {
+      document.getElementById('quick-hint-bar').classList.add('hidden');
+    }
+
     updateCounters();
     resizeCanvases();
+    scheduleAutoWaterwayScan();
+
     if (isSupabaseConfigured()) {
       syncFromSupabase();
     }
 
-    // Open specific incident directly if shared via ?case=NS-2026-XXXX
     try {
       const params = new URLSearchParams(window.location.search);
       const sharedCaseId = params.get('case');
+      const sharedLat = parseFloat(params.get('lat'));
+      const sharedLng = parseFloat(params.get('lng'));
       if (sharedCaseId) {
         setTimeout(() => selectIncidentById(sharedCaseId), 350);
+      } else if (!isNaN(sharedLat) && !isNaN(sharedLng)) {
+        setTimeout(() => {
+          flyTo(sharedLat, sharedLng, 17);
+          dropUserPinAt(sharedLat, sharedLng);
+        }, 350);
       }
     } catch (e) {}
   </script>
